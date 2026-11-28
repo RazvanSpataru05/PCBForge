@@ -26,8 +26,7 @@ function Navbar() {
 
     return (
         <nav className="navbar">
-            <Link to="/" className="navbar-brand">PCB Forge</Link>
-
+                PCB Forge
             <div className="navbar-right">
                 {loading ? null : user ? (
                     <div className="user-menu" ref={menuRef}>
@@ -39,8 +38,13 @@ function Navbar() {
                             <ul className="dropdown">
                                 <li><Link to="/profile"
                                     onClick={() => setOpen(false)}>View Profile</Link></li>
+
                                 <li><Link to="/my-templates"
                                     onClick={() => setOpen(false)}>My templates</Link></li>
+
+                                <li><Link to="/editor"
+                                    onClick={() => setOpen(false)}>New template</Link></li>
+
                                 {user.role === 'admin' && (
                                     <li><Link to="/admin" onClick={() => setOpen(false)}>Admin</Link></li>
                                 )}
@@ -50,8 +54,8 @@ function Navbar() {
                     </div>
                 ) : (
                     <>
-                        <Link to="/login">Log in</Link>
-                        <Link to="/register">Register</Link>
+                            <button type="button" onClick={() => navigate('/login')} >Log In</button>
+                            <button type="button" onClick={() => navigate('/register')} >Sign Up </button>
                     </>
                 )}
             </div>

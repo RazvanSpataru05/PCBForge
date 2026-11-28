@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from './context/AuthContext';
 import Home from './pages/Home';
@@ -7,6 +6,8 @@ import RegisterPage from './pages/RegisterPage';
 import Navbar from './components/Navbar';
 import Layout from './components/Layout';
 
+import EditorPage from './editor/EditorPage';
+
 function App() {
     return (
         <BrowserRouter>
@@ -14,6 +15,8 @@ function App() {
                 <Routes>
                     <Route element={<Layout />}>
                         <Route path="/" element={<Home />} />
+                        <Route path="/editor" element={<EditorPage />} />
+
                     </Route>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />

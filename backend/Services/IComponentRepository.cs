@@ -1,0 +1,11 @@
+﻿using PCBForge.backend.Models;
+
+namespace PCBForge.backend.Services
+{
+    public interface IComponentRepository
+    {
+        public Task<List<Component>> GetAllAsync();
+        public Task<List<ComponentType>> GetTypesAsync();
+        public Task<Component?> GetByIdAsync(int id);
+    }
+}
