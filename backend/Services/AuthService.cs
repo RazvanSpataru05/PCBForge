@@ -48,9 +48,9 @@ namespace backend.backend.Services
             var email = dto.Email.Trim().ToLowerInvariant();
             var user = await _userRepository.GetByEmailAsync(email);
 
-            if (user == null || !_passwordService.Verify(user.PasswordHash, dto.Password))
+            if (user == null || !_passwordService.Verify(dto.Password, user.PasswordHash))
             {
-                throw new InvalidOperationException("Email or password are incorrect.");
+                throw new InvalidCredentialsException("Email or password are incorrect.");
             }
 
             return user;

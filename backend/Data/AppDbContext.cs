@@ -23,8 +23,8 @@ namespace PCBForge.backend.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>()
-                .Property(u => u.CreatedAt)
-                .HasDefaultValueSql("now()");
+                        .Property(u => u.CreatedAt)
+                        .HasDefaultValueSql("now()");
 
             modelBuilder.Entity<ComponentPrice>()
                         .Property(cp => cp.ValidFrom)

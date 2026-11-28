@@ -11,9 +11,9 @@ namespace backend.backend.Services
             return BC.HashPassword(password, WorkFactor);
         }
 
-        public bool Verify(string hash, string password)
+        public bool Verify(string password, string hash)
         {
-            return hash == Hash(password);
+            return BCrypt.Net.BCrypt.Verify(password, hash);
         }
     }
 }
