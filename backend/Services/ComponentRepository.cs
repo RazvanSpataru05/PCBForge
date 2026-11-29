@@ -30,5 +30,15 @@ namespace PCBForge.backend.Services
         {
             return await _context.Components.FirstOrDefaultAsync(c => c.Id == id);
         }
+
+        public async Task<List<int>> GetExistingIdsAsync(IEnumerable<int> ids, CancellationToken ct = default)
+        {
+            var idList = ids.ToList();
+
+            return await _context.Components
+                .Where(c => idList.Contains(c.Id))
+                .Select(c => c.Id)
+                .ToListAsync(ct);
+        }
     }
 }

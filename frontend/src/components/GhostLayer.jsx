@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getFootprint } from '../services/footprints';
+import FootprintView from './FootprintView';
 
 const SNAP = 0.5; // mm
 const ROT_STEP = 15; // degrees
@@ -16,6 +17,8 @@ export default function GhostLayer({
     boardHeight,
     ghost,
     setGhost,
+    onPlace,
+    onDeselect,
     color = '#ffffff'
 }) {
     const { gl } = useThree();
@@ -52,6 +55,15 @@ export default function GhostLayer({
         return () => el.removeEventListener('wheel', onWheel, { capture: true });
     }, [active, gl, setGhost]);
 
+    useEffect(() => {
+        if (!active) return;
+        const onKey = (e) => {
+            if (e.key === 'Escape') onDeselect();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [active, onDeselect]);
+
     if (!active) return null;
 
     const cx = boardWidth / 2;
@@ -66,6 +78,19 @@ export default function GhostLayer({
                     setGhost((g) => ({ ...g, x: snap(e.point.x), y: snap(e.point.y), visible: true }))
                 }
                 onPointerLeave={() => setGhost((g) => ({ ...g, visible: false }))}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onPlace({
+                        componentId: selectedComponent.id,
+                        x: snap(e.point.x),
+                        y: snap(e.point.y),
+                        rotation: ghost.rotation,
+                    });
+                }}
+                onContextMenu={(e) => {
+                    e.nativeEvent.preventDefault();
+                    onDeselect();
+                }}
             >
                 <planeGeometry args={[boardWidth * 3, boardHeight * 3]} />
                 <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -76,27 +101,13 @@ export default function GhostLayer({
                     position={[ghost.x, ghost.y, 1]}
                     rotation={[0, 0, -THREE.MathUtils.degToRad(ghost.rotation)]}
                 >
-                    <mesh raycast={noRaycast}>
-                        <planeGeometry args={[footprint.body.w, footprint.body.h]} />
-                        <meshBasicMaterial color={color} transparent opacity={0.25} depthWrite={false} />
-
-                    </mesh>
-
-                    <lineSegments geometry={bodyEdges} raycast={noRaycast} >
-                        <lineBasicMaterial color={color} />
-                    </lineSegments>
-
-                    {footprint.pads.map((p, i) => (
-                        <mesh key={i} position={[p.x, -p.y, 0.01]} raycast={noRaycast} >
-                            {p.shape === 'circle' ? (
-                                <circleGeometry args={[p.w / 2, 24]} />
-                            ) : (
-                                <planeGeometry args={[p.w, p.h]} />
-                            )}
-                            <meshBasicMaterial color="#d4af37" transparent opacity={0.7} depthWrite={false} />
-
-                        </mesh>
-                    ))}
+                    <FootprintView
+                        footprint={footprint}
+                        bodyColor={color}
+                        bodyOpacity={0.25}
+                        edgeColor={color}
+                        padOpacity={0.7}
+                    />
                 </group>
             )}
 

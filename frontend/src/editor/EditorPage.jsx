@@ -10,6 +10,9 @@ function EditorPage() {
     const [placedComponents, setPlacedComponents] = useState([]);
     const [selectedComponent, setSelectedComponent] = useState(null);
 
+    const handlePlace = (data) =>
+        setPlacedComponents((prev) => [...prev, { instanceId: crypto.randomUUID(), ...data }]);
+
     useEffect(() => {
         getAllComponents()
             .then(setComponents)
@@ -32,6 +35,10 @@ function EditorPage() {
                 <BoardCanvas
                     board={board}
                     selectedComponent={selectedComponent}
+                    components={components}
+                    placedComponents={placedComponents}
+                    onPlace={handlePlace}
+                    onDeselect={() => setSelectedComponent(null)}
                 />
             </main>
             <aside>Properties</aside>

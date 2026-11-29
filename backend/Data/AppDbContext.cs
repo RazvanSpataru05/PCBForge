@@ -50,6 +50,10 @@ namespace PCBForge.backend.Data
                 .HasIndex(t => new { t.OwnerId, t.Name })
                 .IsUnique();
 
+            modelBuilder.Entity<Template>()
+                .Property(t => t.BoardData)
+                .HasColumnType("jsonb");
+
             modelBuilder.Entity<BomItem>()
                 .HasIndex(t => new { t.TemplateId, t.ComponentId })
                 .IsUnique();

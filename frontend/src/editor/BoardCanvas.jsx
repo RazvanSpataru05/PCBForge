@@ -2,8 +2,16 @@ import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import GhostLayer from '../components/GhostLayer';
+import PlacedLayer from '../components/PlacedLayer';
 
-function BoardCanvas({ board, selectedComponent }) {
+function BoardCanvas({
+    board,
+    selectedComponent,
+    placedComponents,
+    components,
+    onPlace,
+    onDeselect
+}) {
     const { width, height } = board.board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
     const cx = width / 2;
@@ -19,7 +27,11 @@ function BoardCanvas({ board, selectedComponent }) {
             <OrbitControls makeDefault enableRotate={false}
                 target={[cx, cy, 0]}
                 minZoom={4}
-                maxZoom={10}
+                maxZoom={15}
+            />
+            <PlacedLayer
+                placedComponents={placedComponents}
+                components={components}
             />
             <GhostLayer
                 selectedComponent={selectedComponent}
@@ -27,6 +39,8 @@ function BoardCanvas({ board, selectedComponent }) {
                 boardHeight={80}
                 ghost={ghost}
                 setGhost={setGhost}
+                onPlace={onPlace}
+                onDeselect={onDeselect}
             />
         </Canvas>
     );
