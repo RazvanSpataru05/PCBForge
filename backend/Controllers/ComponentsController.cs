@@ -4,7 +4,7 @@ using PCBForge.backend.Services;
 
 namespace PCBForge.backend.Models.DTOs
 {
-    [Authorize]
+    [ApiController]
     [Route("api/[controller]")]
     public class ComponentsController : ControllerBase
     {
@@ -24,9 +24,10 @@ namespace PCBForge.backend.Models.DTOs
                {
                 Id = c.Id,
                 Name = c.Name,
+                Footprint = c.Footprint,
                 TypeId = c.TypeId,
-                TypeName = c.ComponentType.Name,
-                ImagePath = c.ComponentType.ImagePath
+                Type = c.Type.Name,
+                ImagePath = c.Type.ImagePath
                 });
 
             return Ok(result);

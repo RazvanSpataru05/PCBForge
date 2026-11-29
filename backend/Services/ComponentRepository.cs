@@ -16,7 +16,7 @@ namespace PCBForge.backend.Services
         public async Task<List<Component>> GetAllAsync()
         {
             return await _context.Components
-                .Include(c => c.ComponentType)
+                .Include(c => c.Type)
                 .AsNoTracking()
                 .ToListAsync();
         }
