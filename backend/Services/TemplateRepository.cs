@@ -21,7 +21,7 @@ namespace PCBForge.backend.Services
         public async Task<bool> ExistsByOwnerAndNameAsync(int ownerId, string name)
         {
             return await _context.Templates
-                .AnyAsync(t => t.OwnerId == ownerId && t.Name == name);
+                .AnyAsync(t => t.OwnerId == ownerId && t.Name.ToLower() == name.ToLower());
         }
 
     }
