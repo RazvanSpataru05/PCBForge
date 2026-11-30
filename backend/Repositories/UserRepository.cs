@@ -1,8 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using backend.backend.Services;
+using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
 using PCBForge.backend.Models;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public class UserRepository : IUserRepository
     {

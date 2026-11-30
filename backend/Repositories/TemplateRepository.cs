@@ -2,7 +2,7 @@
 using PCBForge.backend.Data;
 using PCBForge.backend.Models;
 
-namespace PCBForge.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public class TemplateRepository : ITemplateRepository
     {
@@ -23,6 +23,15 @@ namespace PCBForge.backend.Services
             return await _context.Templates
                 .AnyAsync(t => t.OwnerId == ownerId && t.Name.ToLower() == name.ToLower());
         }
-
+        public async Task<Template?> GetByIdAsync(int id)
+        {
+            return await _context.Templates
+                .FirstOrDefaultAsync(t => t.Id == id);
+        }
+        public async Task UpdateAsync(Template template)
+        {
+            _context.Templates.Update(template);
+            await _context.SaveChangesAsync();
+        }
     }
 }

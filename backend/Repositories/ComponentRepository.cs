@@ -1,8 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
 using PCBForge.backend.Models;
+using PCBForge.backend.Services;
 
-namespace PCBForge.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public class ComponentRepository : IComponentRepository
     {

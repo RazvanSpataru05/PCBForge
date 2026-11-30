@@ -3,6 +3,7 @@ using PCBForge.backend.Data;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models;
 using PCBForge.backend.Models.DTOs;
+using PCBForge.backend.Repositories;
 using System.Text.Json;
 
 namespace PCBForge.backend.Services
@@ -55,7 +56,7 @@ namespace PCBForge.backend.Services
 
             if (missing.Count > 0)
             {
-                throw new InvalidCastException($"Unknown component ids: {string.Join(", ", missing)}");
+                throw new InvalidTemplateException($"Unknown component ids: {string.Join(", ", missing)}");
             }
 
             var boardData = JsonSerializer.Serialize(new

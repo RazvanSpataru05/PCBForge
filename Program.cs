@@ -2,6 +2,7 @@ using backend.backend.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
+using PCBForge.backend.Repositories;
 using PCBForge.backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +21,7 @@ builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IComponentRepository, ComponentRepository>();
 builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 builder.Services.AddScoped<ICreateTemplateService, CreateTemplateService>();
+builder.Services.AddScoped<IUpdateTemplateService, UpdateTemplateService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services
