@@ -74,6 +74,7 @@ namespace PCBForge.backend.Controllers
             return StatusCode(StatusCodes.Status204NoContent);
         }
 
+        // get a template by its id
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
         {
@@ -95,6 +96,19 @@ namespace PCBForge.backend.Controllers
             {
                 return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
             }
+        }
+
+        // get all templates 
+        [HttpGet]
+        public async Task<IActionResult> Get()
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claim is missing or is invalid.");
+            }
+
+            var list = await _getTemplateService.GetAllByOwnerAsync(userId);
+            return Ok(list);
         }
     }
 }

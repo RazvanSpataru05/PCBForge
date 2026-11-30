@@ -66,3 +66,12 @@ export async function getTemplate(id) {
 
     throw new Error('Something went wrong. Please try again.');
 }
+
+export async function getMyTemplates() {
+    const response = await fetch('/api/templates', { credentials: 'include' });
+
+    if (response.status === 200) return await response.json();
+    if (response.status === 401) throw new Error('Session expired. Please log in again.');
+
+    throw new Error('Something went wrong. Please try again.');
+}

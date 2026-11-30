@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
 using PCBForge.backend.Models;
+using PCBForge.backend.Models.DTOs;
 
 namespace PCBForge.backend.Repositories
 {
@@ -33,5 +34,22 @@ namespace PCBForge.backend.Repositories
             _context.Templates.Update(template);
             await _context.SaveChangesAsync();
         }
+        public async Task<List<TemplateListItemDto>> GetByOwnerIdAsync(int ownerId)
+        {
+            return await _context.Templates
+                .AsNoTracking()
+                .Where(t => t.OwnerId == ownerId)
+                .OrderByDescending(t => t.CreatedAt)
+                .Select(t => new TemplateListItemDto
+                {
+                    Id = t.Id,
+                    Name = t.Name,
+                    Description = t.Description,
+                    PreviewImagePath = t.PreviewImagePath,
+                    CreatedAt = t.CreatedAt,
+                })
+                .ToListAsync();
+        }
+
     }
 }

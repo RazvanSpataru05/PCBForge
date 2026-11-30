@@ -43,7 +43,10 @@ namespace PCBForge.backend.Services
                 Board = data.Board,
                 PlacedComponents = data.PlacedComponents
             };
-
+        }
+        public async Task<List<TemplateListItemDto>> GetAllByOwnerAsync(int ownerId)
+        {
+            return await _templateRepository.GetByOwnerIdAsync(ownerId);
         }
     }
 }
