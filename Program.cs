@@ -22,6 +22,7 @@ builder.Services.AddScoped<IComponentRepository, ComponentRepository>();
 builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 builder.Services.AddScoped<ICreateTemplateService, CreateTemplateService>();
 builder.Services.AddScoped<IUpdateTemplateService, UpdateTemplateService>();
+builder.Services.AddScoped<IGetTemplateService, GetTemplateService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services

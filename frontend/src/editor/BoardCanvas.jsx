@@ -10,7 +10,9 @@ function BoardCanvas({
     placedComponents,
     components,
     onPlace,
-    onDeselect
+    onDeselect,
+    selectedInstanceId,
+    onSelectInstance
 }) {
     const { width, height } = board.board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
@@ -20,7 +22,7 @@ function BoardCanvas({
     return (
         <Canvas orthographic camera={{ position: [cx, cy, 100], zoom: 6 }}>
             <color attach="background" args={['#111']} />
-            <mesh position={[cx, cy, 0]}>
+            <mesh position={[cx, cy, 0]} onClick={() => onSelectInstance(null)} >
                 <planeGeometry args={[width, height]} />
                 <meshBasicMaterial color='#0b6b3a' />
             </mesh>
@@ -32,6 +34,8 @@ function BoardCanvas({
             <PlacedLayer
                 placedComponents={placedComponents}
                 components={components}
+                selectedInstanceId={selectedInstanceId}
+                onSelectInstance={onSelectInstance}
             />
             <GhostLayer
                 selectedComponent={selectedComponent}

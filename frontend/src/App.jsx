@@ -15,7 +15,7 @@ function App() {
                 <Routes>
                     <Route element={<Layout />}>
                         <Route path="/" element={<Home />} />
-                        <Route path="/editor" element={<EditorPage />} />
+                        <Route path="/editor/:templateId?" element={<EditorPage />} />
 
                     </Route>
                     <Route path="/login" element={<LoginPage />} />

@@ -27,8 +27,7 @@ export async function createTemplate(dto) {
 }
 
 export async function updateTemplate(id, dto) {
-    console.log(id);
-    const response = await fetch(`api/templates/${id}`, {
+    const response = await fetch(`/api/templates/${id}`, {
         method: 'PUT',
         body: JSON.stringify(dto),
         credentials: 'include',
@@ -52,4 +51,18 @@ export async function updateTemplate(id, dto) {
 
     }
     throw new Error(message);
+}
+
+export async function getTemplate(id) {
+    const response = await fetch(`/api/templates/${id}`,
+        {   method: 'GET',
+            credentials: 'include'
+        });
+
+    if (response.status === 200) return await response.json();
+    if (response.status === 401) throw new Error('Session expired. Please log in again.');
+    if (response.status === 403) throw new Error('You do not have access to this template.');
+    if (response.status === 404) throw new Error('Template not found.');
+
+    throw new Error('Something went wrong. Please try again.');
 }

@@ -14,13 +14,16 @@ namespace PCBForge.backend.Controllers
     {
         private readonly ICreateTemplateService _createTemplateService;
         private readonly IUpdateTemplateService _updateTemplateService;
+        private readonly IGetTemplateService _getTemplateService;
 
         public TemplatesController(
             ICreateTemplateService createTemplateService,
-            IUpdateTemplateService updateTemplateService)
+            IUpdateTemplateService updateTemplateService,
+            IGetTemplateService getTemplateService)
         {
             _createTemplateService = createTemplateService;
             _updateTemplateService = updateTemplateService;
+            _getTemplateService = getTemplateService;
         }
 
         [HttpPost("create")]
@@ -69,6 +72,29 @@ namespace PCBForge.backend.Controllers
             }
 
             return StatusCode(StatusCodes.Status204NoContent);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(int id)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claim is missing or is invalid.");
+            }
+
+            try
+            {
+                var dto = await _getTemplateService.GetByIdAsync(id, userId);
+                return Ok(dto);
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return StatusCode(StatusCodes.Status404NotFound, ex.Message);
+            }
+            catch (TemplateOwnedByOtherUserException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+            }
         }
     }
 }
