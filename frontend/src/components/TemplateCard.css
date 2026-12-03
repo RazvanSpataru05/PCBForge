@@ -17,10 +17,28 @@
         box-shadow: 0 0 16px rgba(46, 230, 168, 0.35);
     }
 
-.template_card__top,
 .template-card__bottom {
-    padding: 12px;
+    padding: 20px;
 }
+
+.template-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-content: center;
+    margin: 8px 8px 4px 8px;
+}
+
+.edit-button {
+    background-color: transparent;
+    border-color: transparent;
+    color: #f2f2f2;
+}
+
+    .edit-button:hover {
+        transform: scale(1.15);
+        color: #2ee6a8;
+        cursor: pointer;
+    }
 
 .template_card__bottom {
     border-top: 1px solid #2a2b2e;
@@ -39,7 +57,7 @@
     background: #111;
 }
 
-.template_card__image--empty {
+.template-card__image--empty {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -51,7 +69,7 @@
     color: #9a9a9a;
 }
 
-.template_card__description {
+.template-card__description {
     margin: 8px 0 0;
     color: #c9c9c9;
     display: -webkit-box;

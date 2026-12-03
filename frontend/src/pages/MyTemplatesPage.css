@@ -21,11 +21,16 @@
     font-weight: 600;
 }
 
-.my-templates__grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
-}
+    .my-templates__create:hover {
+        transform: scale(1.05);
+
+    }
+
+    .my-templates__grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+    }
 
 .my_templates__status {
     padding: 24px;

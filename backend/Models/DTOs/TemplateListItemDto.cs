@@ -16,5 +16,7 @@ namespace PCBForge.backend.Models.DTOs
 
         [Required]
         public DateTime CreatedAt { get; init; }
+        [Required]
+        public DateTime UpdatedAt { get; init; }
     }
 }

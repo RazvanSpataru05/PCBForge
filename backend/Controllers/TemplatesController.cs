@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.FileProviders;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
@@ -109,6 +110,30 @@ namespace PCBForge.backend.Controllers
 
             var list = await _getTemplateService.GetAllByOwnerAsync(userId);
             return Ok(list);
+        }
+
+        // update template details (name + desc)
+        [HttpPut("{id}/details")]
+        public async Task<IActionResult> UpdateDetails(int id, EditTemplateDetailsDto dto)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claim is missing or is invalid.");
+            }
+
+            try
+            {
+                await _updateTemplateService.UpdateDetailsAsync(id, dto, userId);
+                return NoContent();
+            }
+            catch (InvalidTemplateException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return NotFound(ex.Message);
+            }
         }
     }
 }

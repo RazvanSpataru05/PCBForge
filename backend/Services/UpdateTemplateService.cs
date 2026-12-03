@@ -1,4 +1,5 @@
-﻿using PCBForge.backend.Exceptions;
+﻿using Microsoft.EntityFrameworkCore;
+using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Repositories;
 using System.Text.Json;
@@ -71,6 +72,24 @@ namespace PCBForge.backend.Services
             template.UpdatedAt = DateTime.UtcNow;
 
             await _templateRepository.UpdateAsync(template);
+        }
+
+        public async Task UpdateDetailsAsync(int id, EditTemplateDetailsDto dto, int userId)
+        {
+            var name = dto.Name.Trim();
+            if (name.Length == 0)
+            {
+                throw new InvalidTemplateException("Template name is required.");
+            }
+
+            if (await _templateRepository.ExistsByOwnerAndNameAsync(userId, name, id))
+            {
+                throw new InvalidTemplateException("You already have a template with this name.");
+            }
+
+            var description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description;
+
+            await _templateRepository.UpdateDetailsAsync(id, dto with { Name = name, Description = description }, userId);
         }
     }
 }

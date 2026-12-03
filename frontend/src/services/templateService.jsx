@@ -35,10 +35,7 @@ export async function updateTemplate(id, dto) {
     });
 
     if (response.status === 204) return;
-
-    if (response.status === 401) {
-        throw new Error('Session expired. Please log in again.');
-    }
+    if (response.status === 401) throw new Error('Session expired. Please log in again.');
 
     const text = await response.text();
     let message = text || 'Something went wrong. Please try again.';
@@ -74,4 +71,28 @@ export async function getMyTemplates() {
     if (response.status === 401) throw new Error('Session expired. Please log in again.');
 
     throw new Error('Something went wrong. Please try again.');
+}
+
+export async function updateTemplateDetails(id, dto) {
+    const response = await fetch(`/api/templates/${id}/details`, {
+        method: 'PUT',
+        body: JSON.stringify(dto),
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (response.status === 204) return;
+    if (response.status === 401) throw new Error('Session expired. Please log in again.');
+
+    const text = await response.text();
+    let message = text || 'Something went wrong. Please try again.';
+
+    try {
+        const obj = JSON.parse(text);
+        if (obj.errors) message = Object.values(obj.errors)[0][0];
+    } catch {
+
+    }
+
+    throw new Error(message);
 }

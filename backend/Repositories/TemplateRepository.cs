@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
+using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models;
 using PCBForge.backend.Models.DTOs;
 
@@ -47,9 +48,32 @@ namespace PCBForge.backend.Repositories
                     Description = t.Description,
                     PreviewImagePath = t.PreviewImagePath,
                     CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt,
                 })
                 .ToListAsync();
         }
+        public async Task UpdateDetailsAsync(int id, EditTemplateDetailsDto dto, int userId)
+        {
 
+            var template = await _context.Templates
+            .FirstOrDefaultAsync(t => t.Id == id && t.OwnerId == userId);
+
+            if (template == null)
+            {
+                throw new TemplateDoesNotExistException("Template does not exist.");
+            }
+
+            template.Name = dto.Name;
+            template.Description = dto.Description;
+            template.UpdatedAt = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> ExistsByOwnerAndNameAsync(int ownerId, string name, int? excludeId = null)
+        {
+            return await _context.Templates
+                .AnyAsync(t => t.OwnerId == ownerId && t.Name == name && t.Id != excludeId);
+        }
     }
 }
