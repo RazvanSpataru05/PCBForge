@@ -161,15 +161,6 @@ export function ToolSettings({ tool, settings, onChange, activeLayer, layerCount
                     value={settings.traceWidth}
                     onChange={(traceWidth) => onChange({ traceWidth })}
                 />
-                <Hints items={[
-                    [['Click'], 'Start on a pad, via or trace'],
-                    [['Click'], 'Add a corner'],
-                    [['Double-click'], 'End here'],
-                    [['/'], 'Flip the 45° bend'],
-                    [[layerKeys], 'Switch layer (adds a via)'],
-                    [['Backspace'], 'Undo last corner'],
-                    [['Esc'], 'Cancel'],
-                ]} />
             </>
         );
     }
@@ -204,11 +195,6 @@ export function ToolSettings({ tool, settings, onChange, activeLayer, layerCount
                     value={settings.viaSizeId}
                     onChange={(viaSizeId) => onChange({ viaSizeId })}
                 />
-                <Hints items={[
-                    [['Click'], 'Place a via'],
-                    [['Click'], 'On a loose trace end, connects it'],
-                    [['Esc'], 'Leave the tool'],
-                ]} />
             </>
         );
     }
@@ -232,11 +218,6 @@ export function ToolSettings({ tool, settings, onChange, activeLayer, layerCount
                 value={settings.textSide}
                 onChange={(textSide) => onChange({ textSide })}
             />
-            <Hints items={[
-                [['Click'], 'Place the text'],
-                [['Wheel'], 'Rotate by 15°'],
-                [['Esc'], 'Leave the tool'],
-            ]} />
         </>
     );
 }
