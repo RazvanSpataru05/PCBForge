@@ -253,11 +253,6 @@ namespace PCBForge.backend.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("BoardData")
-                        .IsRequired()
-                        .HasColumnType("jsonb")
-                        .HasColumnName("board_data");
-
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -338,6 +333,54 @@ namespace PCBForge.backend.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_template_prices_price", "price >= 0");
                         });
+                });
+
+            modelBuilder.Entity("PCBForge.backend.Models.TemplateVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BoardData")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("board_data");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("integer")
+                        .HasColumnName("template_id");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_template_versions");
+
+                    b.HasIndex("TemplateId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_template_versions_template_id_name");
+
+                    b.HasIndex("TemplateId", "VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_template_versions_template_id_version_number");
+
+                    b.ToTable("template_versions", (string)null);
                 });
 
             modelBuilder.Entity("PCBForge.backend.Models.User", b =>
@@ -484,6 +527,18 @@ namespace PCBForge.backend.Data.Migrations
                         .HasConstraintName("fk_template_prices_templates_template_id");
                 });
 
+            modelBuilder.Entity("PCBForge.backend.Models.TemplateVersion", b =>
+                {
+                    b.HasOne("PCBForge.backend.Models.Template", "Template")
+                        .WithMany("Versions")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_template_versions_templates_template_id");
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("PCBForge.backend.Models.User", b =>
                 {
                     b.HasOne("PCBForge.backend.Models.Role", "Role")
@@ -504,6 +559,8 @@ namespace PCBForge.backend.Data.Migrations
             modelBuilder.Entity("PCBForge.backend.Models.Template", b =>
                 {
                     b.Navigation("TemplatePrices");
+
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("PCBForge.backend.Models.User", b =>

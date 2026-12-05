@@ -9,7 +9,6 @@ namespace PCBForge.backend.Models
         [MaxLength(255)]
         public required string Name { get; set; }
         public string? Description { get; set; }
-        public required string BoardData { get; set; }
         [MaxLength(255)]
         public required string PreviewImagePath { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -17,5 +16,6 @@ namespace PCBForge.backend.Models
         public bool IsPublic { get; set; }
         public User Owner { get; set; } = null!;
         public ICollection<TemplatePrice> TemplatePrices { get; set; } = [];
+        public ICollection<TemplateVersion> Versions { get; set; } = [];
     }
 }

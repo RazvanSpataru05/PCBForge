@@ -14,6 +14,7 @@ namespace PCBForge.backend.Data
         public DbSet<TemplatePrice> TemplatePrices { get; set; }
         public DbSet<BomItem> BomItems { get; set; }
         public DbSet<Purchase> Purchases { get; set; }
+        public DbSet<TemplateVersion> TemplateVersions { get; set; }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -50,9 +51,21 @@ namespace PCBForge.backend.Data
                 .HasIndex(t => new { t.OwnerId, t.Name })
                 .IsUnique();
 
-            modelBuilder.Entity<Template>()
-                .Property(t => t.BoardData)
-                .HasColumnType("jsonb");
+            modelBuilder.Entity<TemplateVersion>()
+                        .Property(v => v.BoardData)
+                        .HasColumnType("jsonb");
+
+            modelBuilder.Entity<TemplateVersion>()
+                .Property(v => v.CreatedAt)
+                .HasDefaultValueSql("now()");
+
+            modelBuilder.Entity<TemplateVersion>()
+                .HasIndex(v => new { v.TemplateId, v.VersionNumber })
+                .IsUnique();
+
+            modelBuilder.Entity<TemplateVersion>()
+                .HasIndex(v => new { v.TemplateId, v.Name })
+                .IsUnique();
 
             modelBuilder.Entity<BomItem>()
                 .HasIndex(t => new { t.TemplateId, t.ComponentId })

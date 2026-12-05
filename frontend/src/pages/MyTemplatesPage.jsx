@@ -24,7 +24,7 @@ export default function MyTemplatesPage() {
     // save template details
     const handleSaveDetails = async (name, description) => {
         setSaving(true);
-        setEditingTemplate(template);
+        setSaveError(null);
         try {
             await updateTemplateDetails(editingTemplate.id, { name, description });
 

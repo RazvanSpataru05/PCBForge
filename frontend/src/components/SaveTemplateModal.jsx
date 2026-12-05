@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './Modal.css';
 
 export default function SaveTemplateModal({ open, onClose, onSubmit, error, saving }) {
     const [name, setName] = useState('');
@@ -15,31 +16,9 @@ export default function SaveTemplateModal({ open, onClose, onSubmit, error, savi
     };
 
     return (
-        <div
-            style={{
-                position: 'fixed',
-                inset: 0,
-                background: 'rgba(0, 0, 0, 0.6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 1000,
-            }}
-        >
-            <form
-                onSubmit={handleSubmit}
-                style={{
-                    background: '#1a1a1a',
-                    color: '#fff',
-                    padding: 24,
-                    borderRadius: 8,
-                    width: 360,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 12,
-                }}
-            >
-                <h3 style={{ margin: 0 }}>Save template</h3>
+        <div className="modal-backdrop">
+            <form className="modal" onSubmit={handleSubmit}>
+                <h3>Save template</h3>
 
                 <input
                     type="text"
@@ -50,7 +29,7 @@ export default function SaveTemplateModal({ open, onClose, onSubmit, error, savi
                     autoFocus
                 />
 
-                <textarea style={{ resize: 'none'}}
+                <textarea
                     placeholder="Description (optional)"
                     value={description}
                     maxLength={2000}
@@ -58,13 +37,15 @@ export default function SaveTemplateModal({ open, onClose, onSubmit, error, savi
                     onChange={(e) => setDescription(e.target.value)}
                 />
 
-                {error && <div style={{ color: '#ff6b6b' }}>{error}</div>}
+                <span className="modal__hint">This first save becomes VERSION_1.</span>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                {error && <div className="modal__error">{error}</div>}
+
+                <div className="modal__actions">
                     <button type="button" onClick={onClose} disabled={saving}>
                         Cancel
                     </button>
-                    <button type="submit" disabled={!canSubmit}>
+                    <button type="submit" className="modal__primary" disabled={!canSubmit}>
                         {saving ? 'Saving...' : 'Create template'}
                     </button>
                 </div>

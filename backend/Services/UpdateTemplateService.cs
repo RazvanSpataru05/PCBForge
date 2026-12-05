@@ -1,77 +1,50 @@
-﻿using Microsoft.EntityFrameworkCore;
-using PCBForge.backend.Exceptions;
+﻿using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Repositories;
-using System.Text.Json;
 
 namespace PCBForge.backend.Services
 {
     public class UpdateTemplateService : IUpdateTemplateService
     {
-        private const int RotationStep = 15;
         private readonly ITemplateRepository _templateRepository;
-        private readonly IComponentRepository _componentRepository;
+        private readonly ITemplateVersionRepository _versionRepository;
+        private readonly IBoardDataService _boardDataService;
+        private readonly IPurchaseRepository _purchaseRepository;
 
         public UpdateTemplateService(
             ITemplateRepository templateRepository,
-            IComponentRepository componentRepository)
+            ITemplateVersionRepository versionRepository,
+            IBoardDataService boardDataService,
+            IPurchaseRepository purchaseRepository)
         {
             _templateRepository = templateRepository;
-            _componentRepository = componentRepository;
+            _versionRepository = versionRepository;
+            _boardDataService = boardDataService;
+            _purchaseRepository = purchaseRepository;
         }
 
         public async Task UpdateAsync(int id, UpdateTemplateDto dto, int userId)
         {
-            var template = await _templateRepository.GetByIdAsync(id);
-            if (template == null)
-            {
-                throw new TemplateDoesNotExistException("Template does not exist.");
-            }
+            var template = await _templateRepository.GetByIdAsync(id)
+                ?? throw new TemplateDoesNotExistException("Template does not exist.");
 
             if (template.OwnerId != userId)
             {
-                throw new TemplateOwnedByOtherUserException("Templated is owned by another user.");
+                throw new TemplateOwnedByOtherUserException("Template is owned by another user.");
             }
 
-            var placed = dto.PlacedComponents;
-
-            if (placed.Any(p => p.Rotation % RotationStep != 0))
+            if (await _purchaseRepository.IsTemplateSoldAsync(id))
             {
-                throw new InvalidTemplateException($"Rotation must be a multiple of {RotationStep}");
+                throw new TemplateLockedException("This template has been sold. Its version can no longer be changed.");
             }
 
-            if (placed.Select(p => p.InstanceId).Distinct().Count() != placed.Count)
-            {
-                throw new InvalidTemplateException("Duplicate instance ids in placed components");
-            }
+            var latest = await _versionRepository.GetLatestAsync(id)
+                ?? throw new InvalidOperationException("Template has no version.");
 
-            var requestedIds = placed.Select(p => p.ComponentId).Distinct().ToList();
-            var existingIds = await _componentRepository.GetExistingIdsAsync(requestedIds);
-            var missing = requestedIds.Except(existingIds).ToList();
-
-            if (missing.Count > 0)
-            {
-                throw new InvalidTemplateException($"Unknown component ids: {string.Join(", ", missing)}");
-            }
-
-            var boardData = JsonSerializer.Serialize(new
-            {
-                version = 1,
-                board = new { width = dto.Board.Width, height = dto.Board.Height },
-                placedComponents = placed.Select(p => new
-                {
-                    instanceId = p.InstanceId,
-                    componentId = p.ComponentId,
-                    x = p.X,
-                    y = p.Y,
-                    rotation = p.Rotation
-                })
-            });
-
-            template.BoardData = boardData;
+            latest.BoardData = await _boardDataService.ValidateAndSerializeAsync(dto.Board, dto.PlacedComponents);
             template.UpdatedAt = DateTime.UtcNow;
 
-            await _templateRepository.UpdateAsync(template);
+            await _versionRepository.UpdateAsync(latest);
         }
 
         public async Task UpdateDetailsAsync(int id, EditTemplateDetailsDto dto, int userId)

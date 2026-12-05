@@ -40,7 +40,7 @@ namespace PCBForge.backend.Controllers
                 return StatusCode(StatusCodes.Status201Created, templateId);
             }
             catch (InvalidTemplateException ex)
-            {
+            { 
                 return StatusCode(StatusCodes.Status400BadRequest, ex.Message);
             }
         }
@@ -69,6 +69,10 @@ namespace PCBForge.backend.Controllers
             catch (TemplateDoesNotExistException ex)
             {
                 return StatusCode(StatusCodes.Status404NotFound, ex.Message);
+            }
+            catch (TemplateLockedException ex)
+            {
+                return StatusCode(StatusCodes.Status409Conflict, ex.Message);
             }
 
             return StatusCode(StatusCodes.Status204NoContent);

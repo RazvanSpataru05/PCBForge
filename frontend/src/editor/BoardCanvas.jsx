@@ -39,8 +39,8 @@ function BoardCanvas({
             />
             <GhostLayer
                 selectedComponent={selectedComponent}
-                boardWidth={100}
-                boardHeight={80}
+                boardWidth={width}
+                boardHeight={height}
                 ghost={ghost}
                 setGhost={setGhost}
                 onPlace={onPlace}
