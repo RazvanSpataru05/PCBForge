@@ -1,7 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BoardCanvas from './BoardCanvas';
 import { createEmptyBoard } from './boardModel';
+import {
+    GRID_STEP,
+    ROTATION_STEP,
+    buildOutlines,
+    checkPlacement,
+    clampRotation,
+    findPlacementProblems,
+    outlineOf,
+} from './placementGeometry';
+import { getFootprint } from '../services/footprints';
 import {
     createTemplate,
     getVersions,
@@ -16,7 +26,16 @@ import SaveTemplateModal from '../components/SaveTemplateModal';
 import SaveVersionModal from '../components/SaveVersionModal';
 import PropertiesPanel from '../components/PropertiesPanel';
 import VersionsPanel from '../components/VersionsPanel';
+import ToolRail from './ToolRail';
+import { Check, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
+
+const NUDGE_KEYS = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, 1],
+    ArrowDown: [0, -1],
+};
 
 function EditorPage() {
     const { templateId } = useParams();
@@ -43,9 +62,26 @@ function EditorPage() {
     const [showVersionModal, setShowVersionModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
+    const [libraryOpen, setLibraryOpen] = useState(true);
 
     const { width, height } = board.board;
     const nextVersionNumber = Math.max(0, ...versions.map((v) => v.versionNumber)) + 1;
+
+    const catalogById = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
+    const outlines = useMemo(
+        () => buildOutlines(placedComponents, catalogById),
+        [placedComponents, catalogById]
+    );
+    const problemIds = useMemo(
+        () => findPlacementProblems(outlines, width, height),
+        [outlines, width, height]
+    );
+    const hasProblems = problemIds.size > 0;
+
+    const handleResizeBoard = (size) => {
+        setBoard((prev) => ({ ...prev, board: size }));
+        setDirty(true);
+    };
 
     const handlePlace = (data) => {
         setPlacedComponents((prev) => [...prev, { instanceId: crypto.randomUUID(), ...data }]);
@@ -69,6 +105,21 @@ function EditorPage() {
         setDirty(true);
     };
 
+    const handleMove = (instanceId, changes) => {
+        const placed = placedComponents.find((p) => p.instanceId === instanceId);
+        const component = placed && catalogById.get(placed.componentId);
+        if (!component) return false;
+
+        const next = { ...placed, ...changes };
+        const points = outlineOf(next, getFootprint(component.footprint));
+        const others = outlines.filter((o) => o.instanceId !== instanceId);
+        if (!checkPlacement(points, others, width, height).valid) return false;
+
+        setPlacedComponents((prev) => prev.map((p) => (p.instanceId === instanceId ? next : p)));
+        setDirty(true);
+        return true;
+    };
+
     useEffect(() => {
         if (!selectedComponentId) return;
 
@@ -77,11 +128,26 @@ function EditorPage() {
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
             if (e.key === 'Delete' || e.key === 'Backspace') handleDelete();
             if (e.key === 'Escape') setSelectedComponentId(null);
+
+            const placed = placedComponents.find((p) => p.instanceId === selectedComponentId);
+            if (!placed) return;
+
+            if (NUDGE_KEYS[e.key]) {
+                e.preventDefault();
+                const [dx, dy] = NUDGE_KEYS[e.key];
+                const step = e.shiftKey ? GRID_STEP * 10 : GRID_STEP;
+                handleMove(placed.instanceId, { x: placed.x + dx * step, y: placed.y + dy * step });
+            }
+
+            if (e.key === 'r' || e.key === 'R') {
+                const dir = e.shiftKey ? -1 : 1;
+                handleMove(placed.instanceId, { rotation: clampRotation(placed.rotation + dir * ROTATION_STEP) });
+            }
         };
 
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [selectedComponentId]);
+    });
 
     const selectedPlaced = placedComponents.find((p) => p.instanceId === selectedComponentId);
     const selectedCatalog = components.find((c) => c.id === selectedPlaced?.componentId);
@@ -242,72 +308,103 @@ function EditorPage() {
         }
     };
 
-    if (loading) return <div className="editor__status">Loading template...</div>;
-    if (loadError) return <div className="editor__status editor__status--error">{loadError}</div>;
+    if (loading) return <div className="editor__state">Loading template…</div>;
+    if (loadError) return <div className="editor__state editor__state--error">{loadError}</div>;
 
-    const saveLabel = saving ? 'Saving...' : !templateId ? 'Create template' : 'Save';
+    const saveLabel = saving ? 'Saving…' : !templateId ? 'Create template' : 'Save';
+    const showSaveError = saveError && !showCreateModal && !showVersionModal;
 
     return (
         <div className="editor">
-            <div className="editor__toolbar">
+            <header className="editor__bar">
+                <div className="editor__bar-info">
+                    <span className="editor__title">
+                        {currentVersion ? currentVersion.name : 'New board'}
+                    </span>
+                    <span className="editor__chip mono">{width} × {height} mm</span>
+                </div>
+
+                <div className="editor__bar-status" aria-live="polite">
+                    {hasProblems ? (
+                        <span className="editor__status editor__status--alert">
+                            <TriangleAlert size={14} strokeWidth={1.75} />
+                            {problemIds.size} part{problemIds.size === 1 ? '' : 's'} overlap or leave the board
+                        </span>
+                    ) : showSaveError ? (
+                        <span className="editor__status editor__status--alert">
+                            <TriangleAlert size={14} strokeWidth={1.75} />
+                            {saveError}
+                        </span>
+                    ) : dirty ? (
+                        <span className="editor__status editor__status--dirty">Unsaved changes</span>
+                    ) : templateId ? (
+                        <span className="editor__status">
+                            <Check size={14} strokeWidth={1.75} />
+                            Saved
+                        </span>
+                    ) : null}
+                </div>
+
                 <button
                     type="button"
                     className="editor__save"
                     onClick={handleSaveClick}
-                    disabled={saving || (!!templateId && !dirty)}
+                    disabled={saving || hasProblems || (!!templateId && !dirty)}
                 >
                     {saveLabel}
                 </button>
+            </header>
 
-                {currentVersion && (
-                    <span className="editor__version">
-                        Editing <strong>{currentVersion.name}</strong>
-                    </span>
-                )}
-
-                {dirty && <span className="editor__dirty">Unsaved changes</span>}
-
-                {saveError && !showCreateModal && !showVersionModal && (
-                    <span className="editor__error">{saveError}</span>
-                )}
-            </div>
-
-            <div className="editor__layout">
-                <ComponentLibrary
-                    components={components}
-                    selectedId={selectedComponent?.id}
-                    onSelect={handleSelectFromLibrary}
+            <div className={`editor__body${libraryOpen ? '' : ' editor__body--drawer-closed'}`}>
+                <ToolRail
+                    activeTool={libraryOpen ? 'components' : null}
+                    onSelectTool={() => {
+                        if (libraryOpen) setSelectedComponent(null);
+                        setLibraryOpen(!libraryOpen);
+                    }}
                 />
 
-                <main className="editor__canvas">
+                {libraryOpen && (
+                    <ComponentLibrary
+                        components={components}
+                        selectedId={selectedComponent?.id}
+                        onSelect={handleSelectFromLibrary}
+                    />
+                )}
+
+                <div className="editor__canvas">
                     <BoardCanvas
                         board={board}
                         selectedComponent={selectedComponent}
                         components={components}
                         placedComponents={placedComponents}
+                        outlines={outlines}
+                        problemIds={problemIds}
                         onPlace={handlePlace}
+                        onMove={handleMove}
                         onDeselect={() => setSelectedComponent(null)}
                         selectedInstanceId={selectedComponentId}
                         onSelectInstance={handleSelectInstance}
                     />
-                </main>
+                </div>
 
                 <div className="editor__sidebar">
-                    {templateId && versions.length > 0 && (
-                        <VersionsPanel
-                            versions={versions}
-                            currentVersionId={currentVersion?.id}
-                            canEdit={canEdit}
-                            busy={saving}
-                            onSelect={handleSelectVersion}
-                            onDelete={handleDeleteVersion}
-                        />
-                    )}
-
                     <PropertiesPanel
                         placed={selectedPlaced}
                         component={selectedCatalog}
+                        board={{ width, height }}
+                        partCount={placedComponents.length}
+                        onResizeBoard={handleResizeBoard}
                         onDelete={handleDelete}
+                    />
+
+                    <VersionsPanel
+                        versions={versions}
+                        currentVersionId={currentVersion?.id}
+                        canEdit={canEdit}
+                        busy={saving}
+                        onSelect={handleSelectVersion}
+                        onDelete={handleDeleteVersion}
                     />
                 </div>
             </div>

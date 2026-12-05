@@ -1,32 +1,22 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { getFootprint } from '../services/footprints';
+import { courtyardOf } from '../editor/placementGeometry';
 import FootprintView from './FootprintView';
 
-const getBounds = (fp, margin = 0.4) => {
-    let minX = -fp.body.w / 2, maxX = fp.body.w / 2;
-    let minY = -fp.body.h / 2, maxY = fp.body.h / 2;
+const SELECTED_COLOR = '#2ee6a8';
+const CONFLICT_COLOR = '#ff4d4d';
+const noRaycast = () => null;
 
-    for (const p of fp.pads) {
-        minX = Math.min(minX, p.x - p.w / 2);
-        maxX = Math.max(maxX, p.x + p.w / 2);
-        minY = Math.min(minY, p.y - p.h / 2);
-        maxY = Math.max(maxY, p.y + p.h / 2);
-    }
-
-    return {
-        w: maxX - minX + 2 * margin,
-        h: maxY - minY + 2 * margin,
-        cx: (minX + maxX) / 2,
-        cy: -(minY + maxY) / 2,
-    };
-};
-
-export default function PlacedLyaer({
+export default function PlacedLayer({
     placedComponents,
     components,
     selectedInstanceId,
-    onSelectInstance
+    highlightedIds,
+    drag,
+    draggable,
+    onSelectInstance,
+    onDragStart
 }) {
     const byId = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
 
@@ -36,46 +26,61 @@ export default function PlacedLyaer({
                 const comp = byId.get(p.componentId);
                 if (!comp) return null;
 
+                const dragging = drag?.instanceId === p.instanceId;
+                const pose = dragging ? drag : p;
                 const footprint = getFootprint(comp.footprint);
+                const courtyard = courtyardOf(footprint);
                 const selected = p.instanceId === selectedInstanceId;
-                const bounds = getBounds(footprint);
+                const conflicting = highlightedIds.has(p.instanceId);
+                const overlayColor = conflicting ? CONFLICT_COLOR : SELECTED_COLOR;
 
                 return (
                     <group
                         key={p.instanceId}
-                        position={[p.x, p.y, 0.5]}
-                        rotation={[0, 0, -THREE.MathUtils.degToRad(p.rotation)]}
+                        position={[pose.x, pose.y, dragging ? 1 : 0.5]}
+                        rotation={[0, 0, -THREE.MathUtils.degToRad(pose.rotation)]}
                     >
-
-                        {selected && (
-                            <mesh position={[bounds.cx, bounds.cy, -0.02]} raycast={() => null}>
-                                <planeGeometry args={[bounds.w, bounds.h]} />
-                                <meshBasicMaterial color='#00e9ff' transparent opacity={0.4} depthWrite={false} />
+                        {(selected || conflicting) && (
+                            <mesh position={[courtyard.cx, courtyard.cy, 0.03]} raycast={noRaycast}>
+                                <planeGeometry args={[courtyard.w, courtyard.h]} />
+                                <meshBasicMaterial
+                                    color={overlayColor}
+                                    transparent
+                                    opacity={selected && !conflicting ? 0.3 : 0.4}
+                                    depthWrite={false}
+                                />
                             </mesh>
-                        )
-                        }
+                        )}
 
                         <FootprintView
-                            footprint={getFootprint(comp.footprint)}
+                            footprint={footprint}
                             bodyColor='#1c1c1c'
                             bodyOpacity={1}
                             edgeColor='#ffffff'
                             padOpacity={1}
                         />
                         <mesh
-                            position={[0, 0, 0.05]}
+                            position={[courtyard.cx, courtyard.cy, 0.05]}
+                            onPointerDown={(e) => {
+                                if (!draggable || e.button !== 0) return;
+                                e.stopPropagation();
+                                onDragStart(p, e.point);
+                            }}
+                            onPointerOver={(e) => {
+                                if (draggable && !drag) e.nativeEvent.target.style.cursor = 'grab';
+                            }}
+                            onPointerOut={(e) => {
+                                if (!drag) e.nativeEvent.target.style.cursor = '';
+                            }}
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onSelectInstance(p.instanceId);
                             }}
                         >
-                            <planeGeometry
-                                args={[footprint.body.w, footprint.body.h]}
-                            />
+                            <planeGeometry args={[courtyard.w, courtyard.h]} />
                             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-
                         </mesh>
-                    </group >
+                    </group>
                 );
             })}
         </>

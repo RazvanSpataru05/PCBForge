@@ -2,14 +2,13 @@ import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getFootprint } from '../services/footprints';
+import { ROTATION_STEP, clampRotation, courtyardOf, snapToGrid as snap } from '../editor/placementGeometry';
 import FootprintView from './FootprintView';
 
-const SNAP = 0.5; // mm
-const ROT_STEP = 15; // degrees
-const ROT_LIMIT = 90;
+const VALID_COLOR = '#ffffff';
+const INVALID_COLOR = '#ff4d4d';
 
-const snap = (v) => Math.round(v / SNAP) * SNAP;
-const noRaycast = () => null; // lambda function that doesn't do anything; made so that ghost catches events
+const noRaycast = () => null;
 
 export default function GhostLayer({
     selectedComponent,
@@ -17,25 +16,25 @@ export default function GhostLayer({
     boardHeight,
     ghost,
     setGhost,
+    invalid,
     onPlace,
     onDeselect,
-    color = '#ffffff'
 }) {
     const { gl } = useThree();
     const active = !!selectedComponent;
+    const color = invalid ? INVALID_COLOR : VALID_COLOR;
 
     const footprint = useMemo(
         () => (selectedComponent ? getFootprint(selectedComponent.footprint) : null),
         [selectedComponent]
     );
 
-    const bodyEdges = useMemo(() => {
-        if (!footprint) return null;
+    const courtyard = useMemo(() => (footprint ? courtyardOf(footprint) : null), [footprint]);
 
-        return new THREE.EdgesGeometry(
-            new THREE.PlaneGeometry(footprint.body.w, footprint.body.h)
-        );
-    }, [footprint]);
+    const courtyardEdges = useMemo(() => {
+        if (!courtyard) return null;
+        return new THREE.EdgesGeometry(new THREE.PlaneGeometry(courtyard.w, courtyard.h));
+    }, [courtyard]);
 
     useEffect(() => {
         if (!active) return;
@@ -47,7 +46,7 @@ export default function GhostLayer({
             const dir = e.deltaY < 0 ? 1 : -1;
             setGhost((g) => ({
                 ...g,
-                rotation: Math.max(-ROT_LIMIT, Math.min(ROT_LIMIT, g.rotation + dir * ROT_STEP)),
+                rotation: clampRotation(g.rotation + dir * ROTATION_STEP),
             }));
         };
 
@@ -71,7 +70,6 @@ export default function GhostLayer({
 
     return (
         <>
-            { }
             <mesh
                 position={[cx, cy, 2]}
                 onPointerMove={(e) =>
@@ -104,10 +102,17 @@ export default function GhostLayer({
                     <FootprintView
                         footprint={footprint}
                         bodyColor={color}
-                        bodyOpacity={0.25}
+                        bodyOpacity={invalid ? 0.45 : 0.25}
                         edgeColor={color}
                         padOpacity={0.7}
                     />
+                    <lineSegments
+                        geometry={courtyardEdges}
+                        position={[courtyard.cx, courtyard.cy, 0.02]}
+                        raycast={noRaycast}
+                    >
+                        <lineBasicMaterial color={color} transparent opacity={0.5} />
+                    </lineSegments>
                 </group>
             )}
 
