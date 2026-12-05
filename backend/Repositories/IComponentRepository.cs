@@ -1,6 +1,6 @@
 ﻿using PCBForge.backend.Models;
 
-namespace PCBForge.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public interface IComponentRepository
     {

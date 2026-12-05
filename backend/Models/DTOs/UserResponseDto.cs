@@ -1,6 +1,6 @@
 ﻿using PCBForge.backend.Models;
 
-namespace backend.backend.Models.DTOs
+namespace PCBForge.backend.Models.DTOs
 {
     public record UserResponseDto
     {

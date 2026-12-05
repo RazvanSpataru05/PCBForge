@@ -1,4 +1,3 @@
-using backend.backend.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;

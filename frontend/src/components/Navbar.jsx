@@ -36,9 +36,6 @@ function Navbar() {
 
                         {open && (
                             <ul className="dropdown">
-                                <li><Link to="/profile"
-                                    onClick={() => setOpen(false)}>View Profile</Link></li>
-
                                 <li><Link to="/my-templates"
                                     onClick={() => setOpen(false)}>My templates</Link></li>
 

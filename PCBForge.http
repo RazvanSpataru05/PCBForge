@@ -1,6 +1,6 @@
-@PCBForge_HostAddress = http://localhost:5265
+@PCBForge_HostAddress = https://localhost:7090
 
-GET {{PCBForge_HostAddress}}/weatherforecast/
+GET {{PCBForge_HostAddress}}/api/components
 Accept: application/json
 
 ###

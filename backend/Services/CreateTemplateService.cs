@@ -1,5 +1,3 @@
-﻿using Microsoft.EntityFrameworkCore.Diagnostics;
-using PCBForge.backend.Data;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models;
 using PCBForge.backend.Models.DTOs;

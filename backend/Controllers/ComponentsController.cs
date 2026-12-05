@@ -1,7 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using PCBForge.backend.Services;
+using PCBForge.backend.Models.DTOs;
+using PCBForge.backend.Repositories;
 
-namespace PCBForge.backend.Models.DTOs
+namespace PCBForge.backend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

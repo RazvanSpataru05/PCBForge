@@ -1,6 +1,6 @@
 ﻿using PCBForge.backend.Models;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public interface IUserRepository
     {

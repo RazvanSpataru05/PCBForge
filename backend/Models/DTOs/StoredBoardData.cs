@@ -1,5 +1,3 @@
-﻿using Npgsql.Replication;
-
 namespace PCBForge.backend.Models.DTOs
 {
     public record StoredBoardData

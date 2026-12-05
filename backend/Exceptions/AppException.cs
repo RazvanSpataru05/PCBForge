@@ -1,4 +1,4 @@
-﻿namespace backend.backend.Exceptions
+﻿namespace PCBForge.backend.Exceptions
 {
     public class AppException : Exception
     {

@@ -1,7 +1,7 @@
-﻿using backend.backend.Models.DTOs;
+﻿using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Models;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Services
 {
     public interface IAuthService
     {

@@ -1,4 +1,4 @@
-﻿namespace backend.backend.Services
+﻿namespace PCBForge.backend.Services
 {
     public interface IPasswordService
     {

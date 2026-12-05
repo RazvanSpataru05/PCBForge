@@ -1,9 +1,9 @@
 ﻿using PCBForge.backend.Models;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public interface IRoleRepository
     {
-        public Task<Role> GetByNameAsync(string name);
+        public Task<Role?> GetByNameAsync(string name);
     }
 }

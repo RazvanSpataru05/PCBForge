@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace backend.backend.Models.DTOs
+namespace PCBForge.backend.Models.DTOs
 {
     public record RegisterDto
     (

@@ -1,13 +1,13 @@
-﻿using backend.backend.Exceptions;
-using backend.backend.Models.DTOs;
-using backend.backend.Services;
+﻿using PCBForge.backend.Exceptions;
+using PCBForge.backend.Models.DTOs;
+using PCBForge.backend.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
-namespace backend.backend.Controllers
+namespace PCBForge.backend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]

@@ -1,6 +1,6 @@
 ﻿using BC = BCrypt.Net.BCrypt;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Services
 {
     public class PasswordService : IPasswordService
     {

@@ -2,7 +2,7 @@
 using PCBForge.backend.Data;
 using PCBForge.backend.Models;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Repositories
 {
     public class RoleRepository : IRoleRepository
     {
@@ -13,7 +13,7 @@ namespace backend.backend.Services
             _context = context;
         }
 
-        public async Task<Role> GetByNameAsync(string name)
+        public async Task<Role?> GetByNameAsync(string name)
         {
             return await _context.Roles.FirstOrDefaultAsync(r => r.Name == name);
         }

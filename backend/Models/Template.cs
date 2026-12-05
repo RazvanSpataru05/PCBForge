@@ -1,12 +1,16 @@
-﻿namespace PCBForge.backend.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace PCBForge.backend.Models
 {
     public class Template
     {
         public int Id { get; set; }
         public int OwnerId { get; set; }
+        [MaxLength(255)]
         public required string Name { get; set; }
         public string? Description { get; set; }
         public required string BoardData { get; set; }
+        [MaxLength(255)]
         public required string PreviewImagePath { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

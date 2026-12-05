@@ -77,6 +77,26 @@ namespace PCBForge.backend.Data
             modelBuilder.Entity<Role>()
                 .HasIndex(r => new { r.Name })
                 .IsUnique();
+
+            modelBuilder.Entity<BomItem>()
+                .ToTable(t => t.HasCheckConstraint("ck_bom_items_quantity", "quantity > 0"));
+
+            modelBuilder.Entity<ComponentPrice>()
+                .ToTable(t => t.HasCheckConstraint("ck_component_prices_price", "price >= 0"));
+
+            modelBuilder.Entity<TemplatePrice>()
+                .ToTable(t => t.HasCheckConstraint("ck_template_prices_price", "price >= 0"));
+
+            modelBuilder.Entity<Purchase>()
+                .ToTable(t => t.HasCheckConstraint("ck_purchases_status",
+                    "status IN ('pending', 'succeeded', 'failed')"));
+
+            foreach (var foreignKey in modelBuilder.Model.
+                GetEntityTypes()
+                .SelectMany(e => e.GetForeignKeys()))
+            {
+                foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+            }
         }
     }
 }

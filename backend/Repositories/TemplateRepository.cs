@@ -20,11 +20,6 @@ namespace PCBForge.backend.Repositories
             _context.Templates.Add(template);
             await _context.SaveChangesAsync();
         }
-        public async Task<bool> ExistsByOwnerAndNameAsync(int ownerId, string name)
-        {
-            return await _context.Templates
-                .AnyAsync(t => t.OwnerId == ownerId && t.Name.ToLower() == name.ToLower());
-        }
         public async Task<Template?> GetByIdAsync(int id)
         {
             return await _context.Templates
@@ -65,15 +60,20 @@ namespace PCBForge.backend.Repositories
 
             template.Name = dto.Name;
             template.Description = dto.Description;
-            template.UpdatedAt = DateTime.Now;
+            template.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
         }
 
+        // Checks if the owner already has a template with this name (case-insensitive).
+        // excludeId skips the template being renamed, so it doesn't conflict with itself.
         public async Task<bool> ExistsByOwnerAndNameAsync(int ownerId, string name, int? excludeId = null)
         {
+            var lowered = name.ToLower();
             return await _context.Templates
-                .AnyAsync(t => t.OwnerId == ownerId && t.Name == name && t.Id != excludeId);
+                .AnyAsync(t => t.OwnerId == ownerId
+                            && t.Name.ToLower() == lowered
+                            && (excludeId == null || t.Id != excludeId));
         }
     }
 }

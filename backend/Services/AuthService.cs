@@ -1,8 +1,9 @@
-﻿using backend.backend.Exceptions;
-using backend.backend.Models.DTOs;
+﻿using PCBForge.backend.Exceptions;
+using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Models;
+using PCBForge.backend.Repositories;
 
-namespace backend.backend.Services
+namespace PCBForge.backend.Services
 {
     public class AuthService : IAuthService
     {
