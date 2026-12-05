@@ -11,6 +11,17 @@ import {
     findPlacementProblems,
     outlineOf,
 } from './placementGeometry';
+import { buildPadMap, detachAnchors, findRoutingProblems, resolveTraces } from './routingGeometry';
+import {
+    DEFAULT_LAYER_COUNT,
+    DEFAULT_TEXT_SIZE,
+    DEFAULT_TRACE_WIDTH,
+    LAYERS,
+    SILK_LAYERS,
+    VIA_SIZES,
+    copperLayers,
+    isInnerLayer,
+} from './layers';
 import { getFootprint } from '../services/footprints';
 import {
     createTemplate,
@@ -26,6 +37,7 @@ import SaveTemplateModal from '../components/SaveTemplateModal';
 import SaveVersionModal from '../components/SaveVersionModal';
 import PropertiesPanel from '../components/PropertiesPanel';
 import VersionsPanel from '../components/VersionsPanel';
+import LayersPanel from '../components/LayersPanel';
 import ToolRail from './ToolRail';
 import { Check, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
@@ -37,6 +49,22 @@ const NUDGE_KEYS = {
     ArrowDown: [0, -1],
 };
 
+const ROUTING_TOOLS = ['traces', 'vias', 'text'];
+const ALL_LAYER_IDS = [...LAYERS.map((l) => l.id), ...SILK_LAYERS.map((l) => l.id)];
+
+const DEFAULT_TOOL_SETTINGS = {
+    traceWidth: DEFAULT_TRACE_WIDTH,
+    viaSizeId: VIA_SIZES[0].id,
+    viaSpan: { from: 'top', to: 'bottom' },
+    textContent: 'TEXT',
+    textSize: DEFAULT_TEXT_SIZE,
+    textSide: 'top',
+};
+
+const wrapRotation = (r) => (r > 180 ? r - 360 : r <= -180 ? r + 360 : r);
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function EditorPage() {
     const { templateId } = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -46,8 +74,17 @@ function EditorPage() {
     const [board, setBoard] = useState(createEmptyBoard());
     const [components, setComponents] = useState([]);
     const [placedComponents, setPlacedComponents] = useState([]);
+    const [traces, setTraces] = useState([]);
+    const [vias, setVias] = useState([]);
+    const [texts, setTexts] = useState([]);
     const [selectedComponent, setSelectedComponent] = useState(null);
     const [selectedComponentId, setSelectedComponentId] = useState(null);
+    const [selectedItem, setSelectedItem] = useState(null);
+
+    const [activeTool, setActiveTool] = useState('components');
+    const [activeLayer, setActiveLayer] = useState('top');
+    const [visibleLayers, setVisibleLayers] = useState(() => new Set(ALL_LAYER_IDS));
+    const [toolSettings, setToolSettings] = useState(DEFAULT_TOOL_SETTINGS);
 
     const [versions, setVersions] = useState([]);
     const [currentVersion, setCurrentVersion] = useState(null);
@@ -62,9 +99,9 @@ function EditorPage() {
     const [showVersionModal, setShowVersionModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
-    const [libraryOpen, setLibraryOpen] = useState(true);
 
-    const { width, height } = board.board;
+    const { width, height, layers: layerCount } = board;
+    const libraryOpen = activeTool === 'components';
     const nextVersionNumber = Math.max(0, ...versions.map((v) => v.versionNumber)) + 1;
 
     const catalogById = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
@@ -76,33 +113,83 @@ function EditorPage() {
         () => findPlacementProblems(outlines, width, height),
         [outlines, width, height]
     );
-    const hasProblems = problemIds.size > 0;
+
+    const padMap = useMemo(() => buildPadMap(placedComponents, catalogById), [placedComponents, catalogById]);
+    const resolvedTraces = useMemo(() => resolveTraces(traces, padMap, vias), [traces, padMap, vias]);
+    const routing = useMemo(() => {
+        const check = findRoutingProblems({
+            padMap,
+            traces: resolvedTraces,
+            vias,
+            texts,
+            layerCount,
+            width,
+            height,
+        });
+        return { ...check, padMap, traces: resolvedTraces };
+    }, [padMap, resolvedTraces, vias, texts, layerCount, width, height]);
+
+    const routingProblemCount = routing.problems.size;
+    const hasProblems = problemIds.size > 0 || routingProblemCount > 0;
+
+    const markDirty = () => setDirty(true);
 
     const handleResizeBoard = (size) => {
-        setBoard((prev) => ({ ...prev, board: size }));
-        setDirty(true);
+        setBoard((prev) => ({ ...prev, ...size }));
+        markDirty();
+    };
+
+    const handleChangeLayerCount = (count) => {
+        setBoard((prev) => ({ ...prev, layers: count }));
+        if (count !== 4) {
+            if (isInnerLayer(activeLayer)) setActiveLayer('top');
+            setToolSettings((s) => ({ ...s, viaSpan: { from: 'top', to: 'bottom' } }));
+        }
+        markDirty();
     };
 
     const handlePlace = (data) => {
         setPlacedComponents((prev) => [...prev, { instanceId: crypto.randomUUID(), ...data }]);
-        setDirty(true);
+        markDirty();
     };
 
     const handleSelectInstance = (id) => {
         setSelectedComponentId(id);
-        if (id) setSelectedComponent(null);
+        if (id) {
+            setSelectedComponent(null);
+            setSelectedItem(null);
+        }
+    };
+
+    const handleSelectItem = (kind, id) => {
+        setSelectedItem(kind ? { kind, id } : null);
+        if (kind) setSelectedComponentId(null);
     };
 
     const handleSelectFromLibrary = (component) => {
         setSelectedComponent(component);
-        if (component) setSelectedComponentId(null);
+        if (component) {
+            setSelectedComponentId(null);
+            setSelectedItem(null);
+        }
+    };
+
+    const handleSelectTool = (tool) => {
+        const next = tool === activeTool ? null : tool;
+        setActiveTool(next);
+        setSelectedComponent(null);
+        if (ROUTING_TOOLS.includes(next)) {
+            setSelectedComponentId(null);
+            setSelectedItem(null);
+        }
     };
 
     const handleDelete = () => {
         if (!selectedComponentId) return;
         setPlacedComponents((prev) => prev.filter((p) => p.instanceId !== selectedComponentId));
+        setTraces(detachAnchors(resolvedTraces, (a) => a.type === 'pad' && a.part === selectedComponentId));
         setSelectedComponentId(null);
-        setDirty(true);
+        markDirty();
     };
 
     const handleMove = (instanceId, changes) => {
@@ -116,16 +203,93 @@ function EditorPage() {
         if (!checkPlacement(points, others, width, height).valid) return false;
 
         setPlacedComponents((prev) => prev.map((p) => (p.instanceId === instanceId ? next : p)));
-        setDirty(true);
+        markDirty();
         return true;
     };
 
-    useEffect(() => {
-        if (!selectedComponentId) return;
+    const updateCollection = (kind, update) => {
+        if (kind === 'trace') setTraces(update);
+        if (kind === 'via') setVias(update);
+        if (kind === 'text') setTexts(update);
+    };
 
+    const handleUpdateItem = (kind, id, changes) => {
+        updateCollection(kind, (prev) => prev.map((x) => (x.id === id ? { ...x, ...changes } : x)));
+        markDirty();
+    };
+
+    const handleDeleteItem = () => {
+        if (!selectedItem) return;
+        const { kind, id } = selectedItem;
+        if (kind === 'text') setTexts((prev) => prev.filter((x) => x.id !== id));
+        if (kind === 'via') setVias((prev) => prev.filter((x) => x.id !== id));
+        if (kind !== 'text') {
+            const remaining = kind === 'trace' ? resolvedTraces.filter((t) => t.id !== id) : resolvedTraces;
+            setTraces(detachAnchors(remaining, (a) => a.type === kind && a.id === id));
+        }
+        setSelectedItem(null);
+        markDirty();
+    };
+
+    const handleCommitRouting = ({ traces: newTraces = [], vias: newVias = [], texts: newTexts = [], attach = null }) => {
+        setTraces((prev) => {
+            const updated = attach
+                ? prev.map((t) => (t.id === attach.traceId ? { ...t, [attach.end]: { type: 'via', id: attach.viaId } } : t))
+                : prev;
+            return newTraces.length ? [...updated, ...newTraces] : updated;
+        });
+        if (newVias.length) setVias((prev) => [...prev, ...newVias]);
+        if (newTexts.length) setTexts((prev) => [...prev, ...newTexts]);
+        markDirty();
+    };
+
+    const handleToggleLayer = (id) => {
+        setVisibleLayers((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const handleSelectLayer = (id) => {
+        setActiveLayer(id);
+        setVisibleLayers((prev) => (prev.has(id) ? prev : new Set([...prev, id])));
+    };
+
+    useEffect(() => {
         const onKey = (e) => {
             const tag = e.target.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+            if (/^[1-4]$/.test(e.key) && !ROUTING_TOOLS.includes(activeTool)) {
+                const layer = copperLayers(layerCount)[Number(e.key) - 1];
+                if (layer) handleSelectLayer(layer.id);
+                return;
+            }
+
+            if (selectedItem) {
+                if (e.key === 'Delete' || e.key === 'Backspace') handleDeleteItem();
+                if (e.key === 'Escape') setSelectedItem(null);
+
+                const list = selectedItem.kind === 'via' ? vias : selectedItem.kind === 'text' ? texts : null;
+                const entity = list?.find((x) => x.id === selectedItem.id);
+                if (!entity) return;
+
+                if (NUDGE_KEYS[e.key]) {
+                    e.preventDefault();
+                    const [dx, dy] = NUDGE_KEYS[e.key];
+                    const step = e.shiftKey ? GRID_STEP * 10 : GRID_STEP;
+                    handleUpdateItem(selectedItem.kind, entity.id, { x: entity.x + dx * step, y: entity.y + dy * step });
+                }
+                if (selectedItem.kind === 'text' && (e.key === 'r' || e.key === 'R')) {
+                    const dir = e.shiftKey ? -1 : 1;
+                    handleUpdateItem('text', entity.id, { rotation: wrapRotation(entity.rotation + dir * ROTATION_STEP) });
+                }
+                return;
+            }
+
+            if (!selectedComponentId) return;
             if (e.key === 'Delete' || e.key === 'Backspace') handleDelete();
             if (e.key === 'Escape') setSelectedComponentId(null);
 
@@ -151,15 +315,27 @@ function EditorPage() {
 
     const selectedPlaced = placedComponents.find((p) => p.instanceId === selectedComponentId);
     const selectedCatalog = components.find((c) => c.id === selectedPlaced?.componentId);
+    const selectedEntity = selectedItem
+        ? (selectedItem.kind === 'trace' ? resolvedTraces : selectedItem.kind === 'via' ? vias : texts)
+            .find((x) => x.id === selectedItem.id)
+        : null;
 
     useEffect(() => {
+        const reset = () => {
+            setTraces([]);
+            setVias([]);
+            setTexts([]);
+            setSelectedComponentId(null);
+            setSelectedItem(null);
+        };
+
         if (!templateId) {
             setBoard(createEmptyBoard());
             setPlacedComponents([]);
+            reset();
             setVersions([]);
             setCurrentVersion(null);
             setCanEdit(true);
-            setSelectedComponentId(null);
             setLoadError(null);
             setDirty(false);
             return;
@@ -182,12 +358,16 @@ function EditorPage() {
                 setVersions(list.versions);
                 setCanEdit(list.canEdit);
                 setCurrentVersion(version);
-                setBoard((prev) => ({
-                    ...prev,
-                    board: { width: version.board.width, height: version.board.height },
-                }));
+                setBoard({
+                    width: version.board.width,
+                    height: version.board.height,
+                    layers: version.board.layers || DEFAULT_LAYER_COUNT,
+                });
                 setPlacedComponents(version.placedComponents);
-                setSelectedComponentId(null);
+                reset();
+                setTraces(version.traces ?? []);
+                setVias(version.vias ?? []);
+                setTexts(version.texts ?? []);
                 setDirty(false);
             } catch (err) {
                 if (!cancelled) setLoadError(err.message);
@@ -219,8 +399,11 @@ function EditorPage() {
     }, []);
 
     const buildBoardPayload = () => ({
-        board: { width, height },
+        board: { width, height, layers: layerCount },
         placedComponents,
+        traces: resolvedTraces,
+        vias,
+        texts,
     });
 
     const confirmDiscard = () =>
@@ -313,6 +496,10 @@ function EditorPage() {
 
     const saveLabel = saving ? 'Saving…' : !templateId ? 'Create template' : 'Save';
     const showSaveError = saveError && !showCreateModal && !showVersionModal;
+    const problemMessage = [
+        problemIds.size > 0 && `${plural(problemIds.size, 'part')} overlap or leave the board`,
+        routingProblemCount > 0 && `${plural(routingProblemCount, 'routing issue')}`,
+    ].filter(Boolean).join(', ');
 
     return (
         <div className="editor">
@@ -322,13 +509,14 @@ function EditorPage() {
                         {currentVersion ? currentVersion.name : 'New board'}
                     </span>
                     <span className="editor__chip mono">{width} × {height} mm</span>
+                    <span className="editor__chip">{layerCount} layers</span>
                 </div>
 
                 <div className="editor__bar-status" aria-live="polite">
                     {hasProblems ? (
                         <span className="editor__status editor__status--alert">
                             <TriangleAlert size={14} strokeWidth={1.75} />
-                            {problemIds.size} part{problemIds.size === 1 ? '' : 's'} overlap or leave the board
+                            {problemMessage}
                         </span>
                     ) : showSaveError ? (
                         <span className="editor__status editor__status--alert">
@@ -356,13 +544,7 @@ function EditorPage() {
             </header>
 
             <div className={`editor__body${libraryOpen ? '' : ' editor__body--drawer-closed'}`}>
-                <ToolRail
-                    activeTool={libraryOpen ? 'components' : null}
-                    onSelectTool={() => {
-                        if (libraryOpen) setSelectedComponent(null);
-                        setLibraryOpen(!libraryOpen);
-                    }}
-                />
+                <ToolRail activeTool={activeTool} onSelectTool={handleSelectTool} />
 
                 {libraryOpen && (
                     <ComponentLibrary
@@ -385,6 +567,20 @@ function EditorPage() {
                         onDeselect={() => setSelectedComponent(null)}
                         selectedInstanceId={selectedComponentId}
                         onSelectInstance={handleSelectInstance}
+                        tool={activeTool}
+                        traces={traces}
+                        vias={vias}
+                        texts={texts}
+                        routing={routing}
+                        activeLayer={activeLayer}
+                        visibleLayers={visibleLayers}
+                        toolSettings={toolSettings}
+                        selectedItem={selectedItem}
+                        onSelectItem={handleSelectItem}
+                        onMoveItem={handleUpdateItem}
+                        onCommitRouting={handleCommitRouting}
+                        onChangeLayer={handleSelectLayer}
+                        onExitTool={() => setActiveTool(null)}
                     />
                 </div>
 
@@ -392,10 +588,29 @@ function EditorPage() {
                     <PropertiesPanel
                         placed={selectedPlaced}
                         component={selectedCatalog}
-                        board={{ width, height }}
+                        board={board}
                         partCount={placedComponents.length}
                         onResizeBoard={handleResizeBoard}
+                        onChangeLayerCount={handleChangeLayerCount}
                         onDelete={handleDelete}
+                        tool={activeTool}
+                        toolSettings={toolSettings}
+                        onChangeToolSettings={(changes) => setToolSettings((s) => ({ ...s, ...changes }))}
+                        activeLayer={activeLayer}
+                        selectedItem={selectedItem}
+                        item={selectedEntity}
+                        itemProblem={selectedItem ? routing.problems.has(`${selectedItem.kind}:${selectedItem.id}`) : false}
+                        onUpdateItem={(changes) => handleUpdateItem(selectedItem.kind, selectedItem.id, changes)}
+                        onDeleteItem={handleDeleteItem}
+                        counts={{ traces: traces.length, vias: vias.length, texts: texts.length }}
+                    />
+
+                    <LayersPanel
+                        layerCount={layerCount}
+                        activeLayer={activeLayer}
+                        visibleLayers={visibleLayers}
+                        onSelectLayer={handleSelectLayer}
+                        onToggleLayer={handleToggleLayer}
                     />
 
                     <VersionsPanel

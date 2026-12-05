@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { BOARD_PRESETS, clampBoardSize } from '../editor/boardModel';
+import { LayerCountField, TextInspector, ToolSettings, TraceInspector, ViaInspector } from './RoutingInspector';
 
 const formatMm = (value) => `${Number(value).toFixed(2)} mm`;
 
@@ -65,40 +66,44 @@ function BoardSizeFields({ width, height, onResize }) {
                     );
                 })}
             </div>
-            <p className="board-size__note">10 to 500 mm, in 0.5 mm steps.</p>
         </div>
     );
 }
 
-export default function PropertiesPanel({ placed, component, board, partCount, onResizeBoard, onDelete }) {
+const TOOL_TITLES = { traces: 'Trace tool', vias: 'Via tool', text: 'Text tool' };
+const ITEM_TITLES = { trace: 'Trace', via: 'Via', text: 'Text' };
+
+export default function PropertiesPanel({
+    placed,
+    component,
+    board,
+    partCount,
+    onResizeBoard,
+    onChangeLayerCount,
+    onDelete,
+    tool,
+    toolSettings,
+    onChangeToolSettings,
+    activeLayer,
+    selectedItem,
+    item,
+    itemProblem,
+    onUpdateItem,
+    onDeleteItem,
+    counts,
+}) {
+    const showPart = placed && component;
+    const showItem = !showPart && item;
+    const showTool = !showPart && !showItem && TOOL_TITLES[tool];
+    const title = showPart ? 'Part' : showItem ? ITEM_TITLES[selectedItem.kind] : showTool ? TOOL_TITLES[tool] : 'Board';
+
     return (
         <aside className="panel inspector">
             <header className="panel__header">
-                <h2 className="panel__title">{placed && component ? 'Part' : 'Board'}</h2>
+                <h2 className="panel__title">{title}</h2>
             </header>
 
-            {!placed || !component ? (
-                <div className="inspector__body">
-                    <BoardSizeFields
-                        key={`${board.width}x${board.height}`}
-                        width={board.width}
-                        height={board.height}
-                        onResize={onResizeBoard}
-                    />
-
-                    <dl className="inspector__grid">
-                        <dt>Parts placed</dt>
-                        <dd className="mono">{partCount}</dd>
-                        <dt>Grid</dt>
-                        <dd className="mono">0.50 mm</dd>
-                        <dt>Part spacing</dt>
-                        <dd className="mono">0.25 mm</dd>
-                    </dl>
-                    <p className="inspector__hint">
-                        Pick a part from the list to place it, or click a part on the board to edit it.
-                    </p>
-                </div>
-            ) : (
+            {showPart ? (
                 <div className="inspector__body">
                     <div className="inspector__name">{component.name}</div>
 
@@ -119,6 +124,56 @@ export default function PropertiesPanel({ placed, component, board, partCount, o
                         <Trash2 size={14} strokeWidth={1.75} />
                         Remove part
                     </button>
+                </div>
+            ) : showItem ? (
+                <div className="inspector__body">
+                    {selectedItem.kind === 'trace' && (
+                        <TraceInspector trace={item} problem={itemProblem} layerCount={board.layers} onUpdate={onUpdateItem} onDelete={onDeleteItem} />
+                    )}
+                    {selectedItem.kind === 'via' && (
+                        <ViaInspector via={item} problem={itemProblem} onUpdate={onUpdateItem} onDelete={onDeleteItem} />
+                    )}
+                    {selectedItem.kind === 'text' && (
+                        <TextInspector text={item} problem={itemProblem} onUpdate={onUpdateItem} onDelete={onDeleteItem} />
+                    )}
+                </div>
+            ) : showTool ? (
+                <div className="inspector__body">
+                    <ToolSettings
+                        tool={tool}
+                        settings={toolSettings}
+                        onChange={onChangeToolSettings}
+                        activeLayer={activeLayer}
+                        layerCount={board.layers}
+                    />
+                </div>
+            ) : (
+                <div className="inspector__body">
+                    <BoardSizeFields
+                        key={`${board.width}x${board.height}`}
+                        width={board.width}
+                        height={board.height}
+                        onResize={onResizeBoard}
+                    />
+
+                    <LayerCountField value={board.layers} onChange={onChangeLayerCount} />
+
+                    <dl className="inspector__grid">
+                        <dt>Parts</dt>
+                        <dd className="mono">{partCount}</dd>
+                        <dt>Traces</dt>
+                        <dd className="mono">{counts.traces}</dd>
+                        <dt>Vias</dt>
+                        <dd className="mono">{counts.vias}</dd>
+                        <dt>Texts</dt>
+                        <dd className="mono">{counts.texts}</dd>
+                        <dt>Grid</dt>
+                        <dd className="mono">0.50 mm</dd>
+                        <dt>Part spacing</dt>
+                        <dd className="mono">0.25 mm</dd>
+                        <dt>Clearance</dt>
+                        <dd className="mono">0.20 mm</dd>
+                    </dl>
                 </div>
             )}
         </aside>

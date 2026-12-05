@@ -15,6 +15,13 @@ Fișiere implicate:
 | `Rulers.jsx` | Riglele de sus și din stânga, indicatorul cursorului și etichetele cotelor |
 | `boardModel.js` | Limitele dimensiunii plăcii (10–500 mm, pas 0.5) și presetările |
 | `../components/FootprintView.jsx` | Desenul unui footprint: corp dreptunghiular sau rotund, pad-uri |
+| `layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
+| `routingGeometry.js` | Pad-urile pe placă, rutarea la 45°, rețelele (net-uri), distanțele și verificarea regulilor |
+| `routingStyle.js` | Culoarea și înălțimea (z) fiecărui strat, geometria unui traseu |
+| `RoutingLayer.jsx` | Desenează traseele, via-urile și textele; selecție și tragere |
+| `RoutingTool.jsx` | Uneltele Traces, Vias și Text: previzualizare, click-uri, taste |
+| `../components/RoutingInspector.jsx` | Setările uneltelor și proprietățile elementului selectat |
+| `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
 
 ---
 
@@ -100,17 +107,76 @@ Toate mutările trec prin `handleMove`, deci regula de validare există într-un
 
 Verificarea pentru toată placa e necesară pentru că o versiune salvată mai demult (sau o placă micșorată) poate conține deja componente suprapuse sau ieșite din placă. Plasarea nouă nu le poate produce, dar datele vechi da.
 
-## 7. Ce suprapuneri vor fi permise
+## 7. Straturi
 
-Regula de mai sus se aplică doar **componentelor** (care stau toate pe stratul de sus). Elementele care urmează vor avea reguli proprii:
+- Placa are **2 sau 4 straturi de cupru**, alese din panoul Board și salvate cu versiunea. Ordinea de sus în jos: Top, Inner 1, Inner 2, Bottom. Pe lângă ele există silkscreen (textul alb) pe Top și pe Bottom.
+- **Stratul activ** e cel pe care desenezi. Se alege din panoul Layers sau cu tastele 1–4 (numerotarea urmează lista: pe 2 straturi, 2 = Bottom).
+- Fiecare strat are culoarea lui. Stratul activ e desenat cu culoarea plină și deasupra celorlalte; celelalte au culoarea amestecată cu verdele plăcii (60%). Amestecul e calculat, nu e transparență: traseele care se suprapun nu creează pete mai închise.
+- **Ordinea pe axa Z** (camera privește de sus): placa 0, piesele 0.5, straturile inactive 0.60–0.63, stratul activ 0.66, via-urile 0.68, silkscreen 0.69–0.70, previzualizarea 0.9.
+- Pad-urile SMD există doar pe Top. Pad-urile cu gaură (THT, au `drill`) există pe toate straturile.
+- Dacă treci de la 4 la 2 straturi, nu se șterge nimic: traseele și via-urile care folosesc Inner 1/Inner 2 devin roșii și salvarea e blocată.
 
-- **Trasee**: pot trece unele peste altele dacă sunt pe straturi diferite (top/bottom). Pe același strat se ating doar dacă aparțin aceleiași rețele (net).
-- **Via-uri**: leagă straturile. Nu pot fi puse peste un pad SMD sau prea aproape de un alt via.
-- **Text (silkscreen)**: poate trece peste trasee, dar nu peste pad-uri.
+## 8. Trasee
 
-Secțiunile pentru acestea vor fi adăugate aici odată cu implementarea.
+**Rutarea la 45°** (`route45`). Între ultimul punct fixat și cursor se desenează cel mult două segmente: unul drept (orizontal sau vertical) și unul la 45°. Exemplu: de la (0, 0) la (10, 4) rezultă (0, 0) → (6, 0) → (10, 4); primul segment acoperă diferența dintre |dx| și |dy|, al doilea e diagonala. Tasta `/` inversează ordinea (întâi diagonala). Dacă cursorul e exact pe orizontală, verticală sau diagonală, rămâne un singur segment. Rezultatul: orice traseu are doar unghiuri de 0°, 45°, 90°, 135°.
 
-## 8. Limitări cunoscute
+**Desenarea:**
+1. Click pe un **pad, via sau traseu** de pe stratul activ: acesta devine începutul (ancora de start). În altă parte, click-ul nu face nimic.
+2. Fiecare click fixează colțurile până la cursor. Cursorul se aliniază la grila de 0.5 mm; când e deasupra unui pad sau via, se aliniază la centrul acestuia (apare un inel verde).
+3. Click pe un alt pad/via/traseu termină traseul acolo (ancora de final). Dublu-click termină în locul curent, fără ancoră.
+4. Backspace șterge ultimul colț, Esc anulează traseul.
+5. Punctele se simplifică (`simplifyPath`): se elimină punctele duplicate și cele aflate pe aceeași linie cu vecinii.
 
-- Verificarea se face doar în browser. Serverul validează rotația (multiplu de 15), `instanceId` unic și componente existente, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse.
+**Ancore.** Un traseu ține minte de ce e legat la capete: `{ type: 'pad', part, pad }`, `{ type: 'via', id }` sau `{ type: 'trace', id }`. La fiecare randare, `resolveTraces` mută capătul legat de un pad sau via în poziția actuală a acestuia. Așa funcționează „ultimul segment se întinde”: când muți o piesă sau un via, capătul traseului îl urmează. Celelalte colțuri rămân pe loc, deci doar ultimul segment poate ieși din 45°. Dacă ștergi piesa sau via-ul, ancora devine `null` și capătul rămâne liber.
+
+**Grosimea:** 0.15 / 0.25 / 0.4 / 0.6 / 1.0 mm, aleasă înainte de desen și modificabilă după, din panoul Trace. Tot de acolo traseul poate fi mutat pe alt strat.
+
+**Desenul.** Un traseu e o singură geometrie: un dreptunghi pentru fiecare segment și un cerc în fiecare punct (capetele și colțurile rotunjite), unite cu `mergeGeometries`. Raza cercurilor e jumătate din grosime, deci forma e exact cea folosită la verificarea distanțelor.
+
+## 9. Rețele (net-uri) și clearance
+
+Componentele nu au o schemă electrică, deci rețelele se **deduc din legături**: două elemente sunt în aceeași rețea dacă un traseu le leagă (prin ancorele lui).
+
+- `buildNets` folosește **union-find**. Fiecare pad, traseu și via e un nod. Pentru fiecare traseu se unesc nodul traseului cu nodurile ancorelor de la capete. Pad → traseu → via → traseu → pad ajung toate în același grup.
+- Geometric, fiecare element de cupru e un „miez” plus o rază:
+  - segment de traseu: segmentul, raza = grosime/2;
+  - via: punctul central, raza = diametru/2;
+  - pad dreptunghiular: cele 4 colțuri (rotite cu piesa), raza 0; pad rotund: centrul, raza = diametrul/2.
+- Distanța dintre două elemente = distanța dintre miezuri − razele (`coreDistance`). Distanța dintre miezuri e 0 dacă se intersectează (segmente care se taie sau un punct în interiorul poligonului), altfel cea mai mică distanță punct–segment.
+- **Regula:** două elemente care au un strat comun și sunt în **rețele diferite** trebuie să fie la cel puțin **0.2 mm** (`CLEARANCE`). Elementele din aceeași rețea se pot atinge și suprapune.
+- Perechile pad–pad nu se verifică: distanța dintre pad-urile unei piese e dată de footprint, iar între piese se ocupă deja courtyard-ul.
+- Ca la piese, se folosește întâi un test rapid cu cutii aliniate la axe (mărite cu 0.2 mm) și abia apoi calculul exact.
+
+**În timpul desenării** previzualizarea e verificată față de toate elementele de pe stratul ei, cu excepția rețelei de start și a rețelei peste care se află cursorul (dacă termini acolo, cele două rețele se unesc). Dacă e roșie, click-ul nu fixează nimic.
+
+**Pentru toată placa** (`findRoutingProblems`) se verifică toate perechile, marginile plăcii (traseul cu grosimea lui, via-ul cu diametrul lui trebuie să încapă) și straturile inexistente. Elementele cu probleme devin roșii, apare „N routing issues” în bară și salvarea e blocată.
+
+## 10. Via-uri
+
+- Un via leagă două straturi, `from` și `to`, și ocupă toate straturile dintre ele (`layerSpan`).
+- **Tipul se deduce** din straturi (`viaType`): Top ↔ Bottom = **through**, un strat exterior ↔ unul interior = **blind**, Inner 1 ↔ Inner 2 = **buried**. Pe 2 straturi există doar through.
+- **Dimensiuni:** Standard 0.6 mm cu gaură de 0.3 mm, Small 0.45 / 0.2, Power 1.0 / 0.5.
+- **Unealta Vias:** alegi tipul și dimensiunea în panou, apoi click pe placă. Dacă dai click lângă capătul liber al unui traseu (pe un strat pe care via-ul îl atinge), via-ul se pune exact acolo și traseul primește ancora spre el.
+- **Din traseu:** în timpul desenării, tastele 1–4 pun un via în punctul curent (de tipul dedus din cele două straturi), închid traseul în via și pornesc unul nou pe stratul ales. Dacă încă n-ai desenat nimic și începutul e un pad THT sau un via care ajunge pe stratul ales, se schimbă doar stratul, fără via nou.
+- Culori: through gri, blind auriu, buried mov; gaura e neagră.
+- Un via se poate trage cu mouse-ul sau muta cu săgețile; traseele legate de el îl urmează.
+
+## 11. Text (silkscreen)
+
+- Textul are conținut (max 64 caractere), înălțime (0.8–3 mm din presetări), rotație (pași de 15°) și o față: Top sau Bottom. Pe Bottom e desenat **oglindit**, pentru că e citit privind placa de dedesubt.
+- Se desenează ca o textură: textul e scris o dată într-un `<canvas>` 2D cu JetBrains Mono și pus pe un dreptunghi. Fontul are lățimea fixă de 0.6 din înălțime, deci dreptunghiul are exact `caractere × 0.6 × înălțime` pe `înălțime` (`textBoxSize`). Același dreptunghi e folosit la verificări.
+- **Reguli** (`textFits`): dreptunghiul rotit trebuie să fie pe placă și să nu atingă pad-uri sau via-uri de pe fața lui (vopseaua nu se pune peste cupru expus). Peste trasee e permis, ca în realitate.
+- Unealta Text: scrii conținutul în panou, rotița rotește, click plasează. După plasare, textul se selectează cu click, se trage cu mouse-ul, săgețile îl mută și `R` îl rotește.
+
+## 12. Salvarea
+
+Versiunea salvată conține, pe lângă dimensiuni și piese: `board.layers`, `traces`, `vias`, `texts`. Traseele se trimit deja rezolvate (capetele în pozițiile actuale ale pad-urilor). Versiunile vechi, fără aceste câmpuri, se deschid ca plăci cu 2 straturi și fără trasee.
+
+Serverul verifică formatul, nu geometria: straturile există pe placă, via-ul leagă două straturi diferite și gaura e mai mică decât pad-ul, id-urile sunt unice, ancorele trimit la piese/via-uri/trasee existente, valorile sunt în limite.
+
+## 13. Limitări cunoscute
+
+- Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.
+- Rețelele sunt deduse doar din legăturile desenate. Fără o schemă electrică, editorul nu poate ști că două pad-uri *ar trebui* legate; poate doar să împiedice legăturile accidentale (scurtcircuite).
+- Clearance-ul față de marginea plăcii e 0: cuprul poate atinge conturul. Fabricile cer de obicei 0.3 mm.

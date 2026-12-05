@@ -12,7 +12,6 @@ export default function ToolRail({ activeTool, onSelectTool }) {
         <nav className="rail" aria-label="Editor tools">
             {TOOLS.map(({ id, label, icon: Icon }) => {
                 const active = id === activeTool;
-                const enabled = id === 'components';
 
                 return (
                     <button
@@ -22,7 +21,7 @@ export default function ToolRail({ activeTool, onSelectTool }) {
                         title={label}
                         aria-label={label}
                         aria-pressed={active}
-                        onClick={enabled ? () => onSelectTool(id) : undefined}
+                        onClick={() => onSelectTool(id)}
                     >
                         <Icon size={18} strokeWidth={1.6} />
                         <span className="rail__label">{label}</span>

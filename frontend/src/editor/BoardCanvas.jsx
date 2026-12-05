@@ -11,12 +11,18 @@ import {
     outlineOf,
     snapToGrid,
 } from './placementGeometry';
+import { buildPadMap, resolveTraces } from './routingGeometry';
 import { BoardSurface, Dimensions, GridAndAxes } from './BoardScene';
 import { Rulers, ViewReporter } from './Rulers';
+import RoutingLayer from './RoutingLayer';
+import RoutingTool from './RoutingTool';
 
 const FIT_MARGIN_MM = 14;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 60;
+const ROUTING_TOOLS = ['traces', 'vias', 'text'];
+
+const wrapRotation = (r) => (r > 180 ? r - 360 : r <= -180 ? r + 360 : r);
 
 function FitToBoard({ width, height, outlinesRef }) {
     const { camera, size, controls } = useThree();
@@ -62,7 +68,11 @@ function DragControls({ drag, setDrag, onDrop }) {
             e.preventDefault();
             e.stopImmediatePropagation();
             const dir = e.deltaY < 0 ? 1 : -1;
-            setDrag((d) => d && { ...d, rotation: clampRotation(d.rotation + dir * ROTATION_STEP) });
+            setDrag((d) => {
+                if (!d || d.kind === 'via') return d;
+                const next = d.rotation + dir * ROTATION_STEP;
+                return { ...d, rotation: d.kind === 'text' ? wrapRotation(next) : clampRotation(next) };
+            });
         };
         const onUp = () => onDrop();
 
@@ -90,9 +100,23 @@ function BoardCanvas({
     onMove,
     onDeselect,
     selectedInstanceId,
-    onSelectInstance
+    onSelectInstance,
+    tool,
+    traces,
+    vias,
+    texts,
+    routing,
+    activeLayer,
+    visibleLayers,
+    toolSettings,
+    selectedItem,
+    onSelectItem,
+    onMoveItem,
+    onCommitRouting,
+    onChangeLayer,
+    onExitTool,
 }) {
-    const { width, height } = board.board;
+    const { width, height } = board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
     const [drag, setDrag] = useState(null);
     const dragRef = useRef(null);
@@ -103,13 +127,39 @@ function BoardCanvas({
     outlinesRef.current = outlines;
     const cx = width / 2;
     const cy = height / 2;
+    const routingTool = ROUTING_TOOLS.includes(tool) ? tool : null;
+    const interactive = !selectedComponent && !routingTool;
 
     const onMoveRef = useRef(onMove);
+    const onMoveItemRef = useRef(onMoveItem);
 
     dragRef.current = drag;
     onMoveRef.current = onMove;
+    onMoveItemRef.current = onMoveItem;
 
     const catalogById = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
+
+    const livePlaced = useMemo(() => {
+        if (drag?.kind !== 'part') return placedComponents;
+        return placedComponents.map((p) =>
+            p.instanceId === drag.instanceId ? { ...p, x: drag.x, y: drag.y, rotation: drag.rotation } : p
+        );
+    }, [placedComponents, drag]);
+
+    const liveVias = useMemo(() => {
+        if (drag?.kind !== 'via') return vias;
+        return vias.map((v) => (v.id === drag.id ? { ...v, x: drag.x, y: drag.y } : v));
+    }, [vias, drag]);
+
+    const liveTexts = useMemo(() => {
+        if (drag?.kind !== 'text') return texts;
+        return texts.map((t) => (t.id === drag.id ? { ...t, x: drag.x, y: drag.y, rotation: drag.rotation } : t));
+    }, [texts, drag]);
+
+    const liveTraces = useMemo(() => {
+        if (!drag || drag.kind === 'text') return routing.traces;
+        return resolveTraces(traces, buildPadMap(livePlaced, catalogById), liveVias);
+    }, [drag, routing.traces, traces, livePlaced, catalogById, liveVias]);
 
     const ghostCheck = useMemo(() => {
         if (!selectedComponent || !ghost.visible) return null;
@@ -118,7 +168,7 @@ function BoardCanvas({
     }, [selectedComponent, ghost, outlines, width, height]);
 
     const dragCheck = useMemo(() => {
-        if (!drag) return null;
+        if (drag?.kind !== 'part') return null;
         const component = catalogById.get(drag.componentId);
         if (!component) return null;
         const points = outlineOf(drag, getFootprint(component.footprint));
@@ -128,7 +178,7 @@ function BoardCanvas({
 
     const highlightedIds = useMemo(() => {
         const ids = new Set([...problemIds, ...(ghostCheck?.conflicts ?? []), ...(dragCheck?.conflicts ?? [])]);
-        if (drag && dragCheck) {
+        if (drag?.kind === 'part' && dragCheck) {
             if (dragCheck.valid) ids.delete(drag.instanceId);
             else ids.add(drag.instanceId);
         }
@@ -142,9 +192,10 @@ function BoardCanvas({
     };
 
     const handleDragStart = (placed, point) => {
-        if (selectedComponent) return;
+        if (!interactive) return;
         onSelectInstance(placed.instanceId);
         setDrag({
+            kind: 'part',
             instanceId: placed.instanceId,
             componentId: placed.componentId,
             offsetX: point.x - placed.x,
@@ -155,6 +206,24 @@ function BoardCanvas({
             x: placed.x,
             y: placed.y,
             rotation: placed.rotation,
+        });
+    };
+
+    const handleItemDragStart = (kind, entity, point) => {
+        if (!interactive) return;
+        onSelectItem(kind, entity.id);
+        const rotation = entity.rotation ?? 0;
+        setDrag({
+            kind,
+            id: entity.id,
+            offsetX: point.x - entity.x,
+            offsetY: point.y - entity.y,
+            originX: entity.x,
+            originY: entity.y,
+            originRotation: rotation,
+            x: entity.x,
+            y: entity.y,
+            rotation,
         });
     };
 
@@ -176,12 +245,19 @@ function BoardCanvas({
 
         suppressClickRef.current = true;
         setTimeout(() => { suppressClickRef.current = false; }, 0);
-        onMoveRef.current(d.instanceId, { x: d.x, y: d.y, rotation: d.rotation });
+
+        if (d.kind === 'part') {
+            onMoveRef.current(d.instanceId, { x: d.x, y: d.y, rotation: d.rotation });
+        } else {
+            const changes = d.kind === 'text' ? { x: d.x, y: d.y, rotation: d.rotation } : { x: d.x, y: d.y };
+            onMoveItemRef.current(d.kind, d.id, changes);
+        }
     }, []);
 
     const handleBoardClick = () => {
         if (suppressClickRef.current) return;
         onSelectInstance(null);
+        onSelectItem(null);
     };
 
     return (
@@ -205,16 +281,48 @@ function BoardCanvas({
                         components={components}
                         selectedInstanceId={selectedInstanceId}
                         highlightedIds={highlightedIds}
-                        drag={drag}
-                        draggable={!selectedComponent}
-                        onSelectInstance={onSelectInstance}
+                        drag={drag?.kind === 'part' ? drag : null}
+                        draggable={interactive}
+                        onSelectInstance={(id) => {
+                            onSelectItem(null);
+                            onSelectInstance(id);
+                        }}
                         onDragStart={handleDragStart}
+                    />
+                    <RoutingLayer
+                        traces={liveTraces}
+                        vias={liveVias}
+                        texts={liveTexts}
+                        activeLayer={activeLayer}
+                        visibleLayers={visibleLayers}
+                        problems={routing.problems}
+                        selected={selectedItem}
+                        interactive={interactive}
+                        onSelect={onSelectItem}
+                        onDragStart={handleItemDragStart}
                     />
                     {drag && (
                         <mesh position={[cx, cy, 3]} onPointerMove={(e) => handleDragMove(e.point)}>
                             <planeGeometry args={[width * 3, height * 3]} />
                             <meshBasicMaterial transparent opacity={0} depthWrite={false} />
                         </mesh>
+                    )}
+                    {routingTool && (
+                        <RoutingTool
+                            key={routingTool}
+                            tool={routingTool}
+                            board={board}
+                            activeLayer={activeLayer}
+                            onChangeLayer={onChangeLayer}
+                            settings={toolSettings}
+                            padMap={routing.padMap}
+                            traces={routing.traces}
+                            vias={vias}
+                            items={routing.items}
+                            netOf={routing.netOf}
+                            onCommit={onCommitRouting}
+                            onExit={onExitTool}
+                        />
                     )}
                     <GhostLayer
                         selectedComponent={selectedComponent}
