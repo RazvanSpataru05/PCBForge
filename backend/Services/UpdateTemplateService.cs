@@ -41,7 +41,7 @@ namespace PCBForge.backend.Services
             var latest = await _versionRepository.GetLatestAsync(id)
                 ?? throw new InvalidOperationException("Template has no version.");
 
-            latest.BoardData = await _boardDataService.ValidateAndSerializeAsync(dto.Board, dto.PlacedComponents);
+            latest.BoardData = await _boardDataService.ValidateAndSerializeAsync(dto);
             template.UpdatedAt = DateTime.UtcNow;
 
             await _versionRepository.UpdateAsync(latest);

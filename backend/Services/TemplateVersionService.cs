@@ -52,7 +52,10 @@ namespace PCBForge.backend.Services
                 CreatedAt = version.CreatedAt,
                 CanEdit = await CanEditAsync(template, userId),
                 Board = data.Board,
-                PlacedComponents = data.PlacedComponents
+                PlacedComponents = data.PlacedComponents,
+                Traces = data.Traces,
+                Vias = data.Vias,
+                Texts = data.Texts,
             };
         }
 
@@ -73,7 +76,7 @@ namespace PCBForge.backend.Services
                 TemplateId = templateId,
                 VersionNumber = nextNumber,
                 Name = name,
-                BoardData = await _boardDataService.ValidateAndSerializeAsync(dto.Board, dto.PlacedComponents),
+                BoardData = await _boardDataService.ValidateAndSerializeAsync(dto),
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -91,7 +94,7 @@ namespace PCBForge.backend.Services
             var version = await _versionRepository.GetByIdAsync(templateId, versionId)
                 ?? throw new VersionDoesNotExistException("Version does not exist.");
 
-            version.BoardData = await _boardDataService.ValidateAndSerializeAsync(dto.Board, dto.PlacedComponents);
+            version.BoardData = await _boardDataService.ValidateAndSerializeAsync(dto);
             template.UpdatedAt = DateTime.UtcNow;
 
             await _versionRepository.UpdateAsync(version);

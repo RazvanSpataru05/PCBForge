@@ -31,7 +31,7 @@ namespace PCBForge.backend.Services
                 throw new InvalidTemplateException($"Template with name {name} already exists.");
             }
 
-            var boardData = await _boardDataService.ValidateAndSerializeAsync(dto.Board, dto.PlacedComponents, ct);
+            var boardData = await _boardDataService.ValidateAndSerializeAsync(dto, ct);
             var now = DateTime.UtcNow;
 
             var template = new Template

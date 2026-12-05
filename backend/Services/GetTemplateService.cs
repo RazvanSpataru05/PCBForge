@@ -39,7 +39,10 @@ namespace PCBForge.backend.Services
                 Name = template.Name,
                 Description = template.Description,
                 Board = data.Board,
-                PlacedComponents = data.PlacedComponents
+                PlacedComponents = data.PlacedComponents,
+                Traces = data.Traces,
+                Vias = data.Vias,
+                Texts = data.Texts,
             };
         }
         public async Task<List<TemplateListItemDto>> GetAllByOwnerAsync(int ownerId)

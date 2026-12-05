@@ -18,6 +18,9 @@ namespace PCBForge.backend.Models.DTOs
 
         [Required, MaxLength(1000)]
         public List<PlacedComponentDto> PlacedComponents { get; init; } = [];
+        public List<TraceDto> Traces { get; init; } = [];
+        public List<ViaDto> Vias { get; init; } = [];
+        public List<BoardTextDto> Texts { get; init; } = [];
 
     }
 }
