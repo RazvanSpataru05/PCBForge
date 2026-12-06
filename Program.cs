@@ -5,6 +5,8 @@ using PCBForge.backend.Repositories;
 using PCBForge.backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options =>
+    options.Limits.MaxRequestBodySize = ImageService.MaxRequestSize);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
@@ -14,6 +16,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
+builder.Services.AddSingleton<IImageService, ImageService>();
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
@@ -27,6 +30,7 @@ builder.Services.AddScoped<IUpdateTemplateService, UpdateTemplateService>();
 builder.Services.AddScoped<IGetTemplateService, GetTemplateService>();
 builder.Services.AddScoped<ITemplateVersionService, TemplateVersionService>();
 builder.Services.AddScoped<IBoardDataService, BoardDataService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services

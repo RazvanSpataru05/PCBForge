@@ -22,6 +22,7 @@ Fișiere implicate:
 | `RoutingTool.jsx` | Uneltele Traces, Vias și Text: previzualizare, click-uri, taste |
 | `../components/RoutingInspector.jsx` | Setările uneltelor și proprietățile elementului selectat |
 | `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
+| `PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
 
 ---
 
@@ -174,9 +175,20 @@ Versiunea salvată conține, pe lângă dimensiuni și piese: `board.layers`, `t
 
 Serverul verifică formatul, nu geometria: straturile există pe placă, via-ul leagă două straturi diferite și gaura e mai mică decât pad-ul, id-urile sunt unice, ancorele trimit la piese/via-uri/trasee existente, valorile sunt în limite.
 
-## 13. Limitări cunoscute
+## 13. Imaginea de previzualizare
+
+După fiecare salvare a **ultimei** versiuni (creare, versiune nouă sau suprascrierea ultimei), editorul face o captură a plăcii și o trimite la `PUT /api/templates/{id}/preview`.
+
+Captura nu e o poză a ecranului. `PreviewCapture.jsx` randează din nou scena cu o cameră ortografică proprie, centrată pe placă, cu 2 mm de margine, într-un `WebGLRenderTarget` din memorie. Așa imaginea nu depinde de zoom-ul, panoramarea sau mărimea ferestrei. Rezoluția e fixă: 10 px pe mm, cel mult 1200 px pe latura mare. Pixelii citiți din GPU vin de jos în sus, deci rândurile se inversează înainte de a construi PNG-ul.
+
+Rezoluția fixă contează pentru blur. Serverul aplică un blur gaussian cu σ = 12 px, care la 10 px/mm înseamnă aproximativ 1,2 mm pe placă, indiferent de mărimea ei. La această valoare se mai văd conturul plăcii, culorile și pozițiile pieselor mari, dar nu pinii, pad-urile, traseele sau textul. Cine se uită la preview nu poate copia placa.
+
+Blur-ul se face **pe server**, nu în browser. Un client modificat ar putea trimite o imagine clară, dar serverul o blurează oricum.
+
+## 14. Limitări cunoscute
 
 - Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.
 - Rețelele sunt deduse doar din legăturile desenate. Fără o schemă electrică, editorul nu poate ști că două pad-uri *ar trebui* legate; poate doar să împiedice legăturile accidentale (scurtcircuite).
 - Clearance-ul față de marginea plăcii e 0: cuprul poate atinge conturul. Fabricile cer de obicei 0.3 mm.
+- Preview-ul nu se reface când ștergi ultima versiune. Rămâne cel al versiunii șterse până la următoarea salvare.

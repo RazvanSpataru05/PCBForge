@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
@@ -40,7 +41,7 @@ namespace PCBForge.backend.Controllers
                 return StatusCode(StatusCodes.Status201Created, templateId);
             }
             catch (InvalidTemplateException ex)
-            { 
+            {
                 return StatusCode(StatusCodes.Status400BadRequest, ex.Message);
             }
         }
@@ -57,13 +58,13 @@ namespace PCBForge.backend.Controllers
             {
                 await _updateTemplateService.UpdateAsync(id, dto, userId);
 
-            } 
+            }
             catch (InvalidTemplateException ex)
             {
                 return StatusCode(StatusCodes.Status400BadRequest, ex.Message);
             }
             catch (TemplateOwnedByOtherUserException ex)
-            { 
+            {
                 return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
             }
             catch (TemplateDoesNotExistException ex)
@@ -114,6 +115,36 @@ namespace PCBForge.backend.Controllers
             var list = await _getTemplateService.GetAllByOwnerAsync(userId);
             return Ok(list);
         }
+
+        [HttpPut("{id}/preview")]
+        [RequestSizeLimit(ImageService.MaxRequestSize)]
+        [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]
+        public async Task<IActionResult> UploadPreview(int id, IFormFile file)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claims is missing or is invalid.");
+            }
+
+            try
+            {
+                var previewImagePath = await _updateTemplateService.UpdatePreviewAsync(id, file, userId);
+                return Ok(new { previewImagePath });
+            }
+            catch (InvalidImageException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (TemplateOwnedByOtherUserException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
 
         // update template details (name + desc)
         [HttpPut("{id}/details")]

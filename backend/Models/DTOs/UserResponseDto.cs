@@ -9,5 +9,6 @@ namespace PCBForge.backend.Models.DTOs
         public string LastName { get; init; } = null!;
         public string Email { get; init; } = null!;
         public string Role { get; init; } = null!;
+        public string? AvatarPath { get; init; }
     }
 }

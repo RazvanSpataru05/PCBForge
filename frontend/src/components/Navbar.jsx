@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ChevronDown, CircuitBoard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Avatar from './Avatar';
 import './Navbar.css';
 
 function Navbar() {
@@ -49,15 +50,16 @@ function Navbar() {
                             onClick={() => setOpen(!open)}
                             aria-expanded={open}
                         >
-                            <span className="navbar__avatar">
-                                {user.firstName?.[0]}{user.lastName?.[0]}
-                            </span>
+                            <Avatar user={user} size={22} className="navbar__avatar" />
                             <span>{user.firstName} {user.lastName}</span>
                             <ChevronDown size={14} strokeWidth={1.75} />
                         </button>
 
                         {open && (
                             <ul className="navbar__dropdown">
+                                <li><Link to="/profile"
+                                    onClick={() => setOpen(false)}>Profile</Link></li>
+
                                 <li><Link to="/my-templates"
                                     onClick={() => setOpen(false)}>My templates</Link></li>
 

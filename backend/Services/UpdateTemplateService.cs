@@ -1,4 +1,5 @@
-﻿using PCBForge.backend.Exceptions;
+﻿using Microsoft.Extensions.Validation;
+using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Repositories;
 
@@ -10,17 +11,20 @@ namespace PCBForge.backend.Services
         private readonly ITemplateVersionRepository _versionRepository;
         private readonly IBoardDataService _boardDataService;
         private readonly IPurchaseRepository _purchaseRepository;
+        private readonly IImageService _imageService;
 
         public UpdateTemplateService(
             ITemplateRepository templateRepository,
             ITemplateVersionRepository versionRepository,
             IBoardDataService boardDataService,
-            IPurchaseRepository purchaseRepository)
+            IPurchaseRepository purchaseRepository,
+            IImageService imageService)
         {
             _templateRepository = templateRepository;
             _versionRepository = versionRepository;
             _boardDataService = boardDataService;
             _purchaseRepository = purchaseRepository;
+            _imageService = imageService;
         }
 
         public async Task UpdateAsync(int id, UpdateTemplateDto dto, int userId)
@@ -63,6 +67,26 @@ namespace PCBForge.backend.Services
             var description = string.IsNullOrWhiteSpace(dto.Description) ? null : dto.Description;
 
             await _templateRepository.UpdateDetailsAsync(id, dto with { Name = name, Description = description }, userId);
+        }
+
+        public async Task<string> UpdatePreviewAsync(int id, IFormFile file, int userId)
+        {
+            var template = await _templateRepository.GetByIdAsync(id)
+                ?? throw new TemplateDoesNotExistException("Template does not exist.");
+
+            if (template.OwnerId != userId)
+            {
+                throw new TemplateOwnedByOtherUserException("Template is owned by another user.");
+            }
+
+            var oldPath = template.PreviewImagePath;
+            var newPath = await _imageService.SaveTemplatePreviewAsync(file);
+
+            template.PreviewImagePath = newPath;
+            await _templateRepository.UpdateAsync(template);
+
+            _imageService.Delete(oldPath);
+            return newPath;
         }
     }
 }

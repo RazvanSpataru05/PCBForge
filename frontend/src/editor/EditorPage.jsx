@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BoardCanvas from './BoardCanvas';
 import { createEmptyBoard } from './boardModel';
@@ -32,6 +32,7 @@ import {
     deleteVersion,
 } from '../services/templateService';
 import { getAllComponents } from '../services/componentService';
+import { uploadTemplatePreview } from '../services/imageService';
 import ComponentLibrary from '../components/ComponentLibrary';
 import SaveTemplateModal from '../components/SaveTemplateModal';
 import SaveVersionModal from '../components/SaveVersionModal';
@@ -99,6 +100,7 @@ function EditorPage() {
     const [showVersionModal, setShowVersionModal] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
+    const captureRef = useRef(null);
 
     const { width, height, layers: layerCount } = board;
     const libraryOpen = activeTool === 'components';
@@ -406,6 +408,15 @@ function EditorPage() {
         texts,
     });
 
+    const refreshPreview = async (id) => {
+        try {
+            const blob = await captureRef.current?.();
+            if (blob) await uploadTemplatePreview(id, blob);
+        } catch (err) {
+            setSaveError(`Saved, but the preview was not updated: ${err.message}`);
+        }
+    };
+
     const confirmDiscard = () =>
         !dirty || window.confirm('You have unsaved changes. Discard them?');
 
@@ -420,6 +431,7 @@ function EditorPage() {
         setSaveError(null);
         try {
             const id = await createTemplate({ name, description, ...buildBoardPayload() });
+            await refreshPreview(id);
             setDirty(false);
             setShowCreateModal(false);
             navigate(`/editor/${id}`, { replace: true });
@@ -438,6 +450,7 @@ function EditorPage() {
                 name: name || null,
                 ...buildBoardPayload(),
             });
+            await refreshPreview(templateId);
             setDirty(false);
             setShowVersionModal(false);
             setSearchParams({ version: String(versionId) });
@@ -454,6 +467,7 @@ function EditorPage() {
         setSaveError(null);
         try {
             await updateVersion(templateId, currentVersion.id, buildBoardPayload());
+            if (currentVersion.versionNumber === nextVersionNumber - 1) await refreshPreview(templateId);
             setDirty(false);
             setShowVersionModal(false);
         } catch (err) {
@@ -557,6 +571,7 @@ function EditorPage() {
                 <div className="editor__canvas">
                     <BoardCanvas
                         board={board}
+                        captureRef={captureRef}
                         selectedComponent={selectedComponent}
                         components={components}
                         placedComponents={placedComponents}

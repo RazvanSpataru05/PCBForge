@@ -14,6 +14,8 @@ namespace PCBForge.backend.Models
         [MaxLength(255)]
         public required string PasswordHash { get; set; }
         public int RoleId { get; set; }
+        [MaxLength(255)]
+        public string? AvatarPath { get; set; }
         public DateTime CreatedAt { get; set; }
         public Role Role { get; set; } = null!;
         public ICollection<Template> Templates { get; set; } = [];

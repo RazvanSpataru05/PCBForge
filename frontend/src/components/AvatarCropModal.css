@@ -1,0 +1,51 @@
+.crop-modal {
+    max-width: 340px;
+}
+
+.crop-stage {
+    position: relative;
+    align-self: center;
+    overflow: hidden;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-tech);
+    background: var(--c-void);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.crop-stage:active {
+    cursor: grabbing;
+}
+
+.crop-stage img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    pointer-events: none;
+}
+
+.crop-stage__mask {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid var(--c-signal);
+    box-shadow: 0 0 0 200px color-mix(in srgb, var(--c-void) 70%, transparent);
+    pointer-events: none;
+}
+
+.crop-zoom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-faint);
+}
+
+.crop-zoom input[type='range'] {
+    flex: 1;
+    padding: 0;
+    border: none;
+    background: transparent;
+    accent-color: var(--c-signal);
+}

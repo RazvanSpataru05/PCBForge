@@ -16,6 +16,7 @@ import { BoardSurface, Dimensions, GridAndAxes } from './BoardScene';
 import { Rulers, ViewReporter } from './Rulers';
 import RoutingLayer from './RoutingLayer';
 import RoutingTool from './RoutingTool';
+import PreviewCapture from './PreviewCapture';
 
 const FIT_MARGIN_MM = 14;
 const MIN_ZOOM = 0.5;
@@ -115,6 +116,7 @@ function BoardCanvas({
     onCommitRouting,
     onChangeLayer,
     onExitTool,
+    captureRef,
 }) {
     const { width, height } = board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
@@ -272,6 +274,7 @@ function BoardCanvas({
                     />
                     <FitToBoard width={width} height={height} outlinesRef={outlinesRef} />
                     <ViewReporter rulersRef={rulersRef} />
+                    <PreviewCapture captureRef={captureRef} width={width} height={height} />
                     <DragControls drag={drag} setDrag={setDrag} onDrop={handleDrop} />
                     <BoardSurface width={width} height={height} onClick={handleBoardClick} />
                     <GridAndAxes width={width} height={height} />

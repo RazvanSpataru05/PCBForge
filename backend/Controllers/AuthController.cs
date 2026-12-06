@@ -14,10 +14,14 @@ namespace PCBForge.backend.Controllers
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IProfileService _profileService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(
+            IAuthService authService,
+            IProfileService profileService)
         {
             _authService = authService;
+            _profileService = profileService;
         }
 
         [HttpPost("register")]
@@ -38,7 +42,7 @@ namespace PCBForge.backend.Controllers
             }
             catch (EmailAlreadyExistsException ex)
             {
-                return Conflict(new {message = ex.Message});
+                return Conflict(new { message = ex.Message });
             }
         }
 
@@ -69,7 +73,8 @@ namespace PCBForge.backend.Controllers
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
-                    Role = user.Role.Name
+                    Role = user.Role.Name,
+                    AvatarPath = user.AvatarPath,
                 };
                 return StatusCode(StatusCodes.Status200OK, userResponseDto);
             }
@@ -89,18 +94,22 @@ namespace PCBForge.backend.Controllers
 
         [HttpGet("me")]
         [Authorize]
-        public IActionResult Me()
+        public async Task<IActionResult> Me()
         {
-            var userResponseDto = new UserResponseDto
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
             {
-                Id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-                FirstName = User.FindFirstValue(ClaimTypes.GivenName)!,
-                LastName = User.FindFirstValue(ClaimTypes.Surname)!,
-                Email = User.FindFirstValue(ClaimTypes.Email)!,
-                Role = User.FindFirstValue(ClaimTypes.Role)!
-            };
+                return Unauthorized("User ID claims is missing or is invalid.");
+            }
 
-            return Ok(userResponseDto);
+            try
+            {
+                return Ok(await _profileService.GetAsync(userId));
+            }
+            catch (UserDoesNotExistException ex)
+            {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Unauthorized(new { message = ex.Message });
+            }
         }
 
     }

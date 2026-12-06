@@ -73,7 +73,12 @@ namespace PCBForge.backend.Services
                 throw new InvalidTemplateException("A trace is on a layer this board does not have");
             }
 
-            if (content.Vias.Any(v => v.Diameter >= v.Diameter))
+            if (content.Vias.Any(v => v.From == v.To || !layers.Contains(v.From) || !layers.Contains(v.To)))
+            {
+                throw new InvalidTemplateException("A via must join two different layers of this board.");
+            }
+
+            if (content.Vias.Any(v => v.Drill >= v.Diameter))
             {
                 throw new InvalidTemplateException("A via drill must be smaller than its pad.");
             }

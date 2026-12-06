@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { imageUrl } from '../services/imageService';
 import './TemplateCard.css';
 
 export default function TemplateCard({ template, onEdit, onDelete }) {
@@ -24,7 +25,7 @@ export default function TemplateCard({ template, onEdit, onDelete }) {
             {previewImagePath ? (
                 <img
                     className="template-card__image"
-                    src={previewImagePath}
+                    src={imageUrl(previewImagePath)}
                     alt={`Preview of ${name}`}
                 />
             ) : (
