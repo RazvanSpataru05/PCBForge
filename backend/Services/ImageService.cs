@@ -1,7 +1,6 @@
 ﻿using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using SkiaSharp;
-using System.Formats.Asn1;
 using System.Text.RegularExpressions;
 
 namespace PCBForge.backend.Services
@@ -152,10 +151,10 @@ namespace PCBForge.backend.Services
             return SKRect.Create(x, y, size, size);
         }
 
-        private async Task SaveAsync(SKImage iamge, SKEncodedImageFormat format,
+        private async Task SaveAsync(SKImage image, SKEncodedImageFormat format,
             int quality, string relativePath, CancellationToken ct)
         {
-            using var data = iamge.Encode(format, quality);
+            using var data = image.Encode(format, quality);
             await using var output = File.Create(Path.Combine(_root, relativePath));
             await data.AsStream().CopyToAsync(output, ct);
         }

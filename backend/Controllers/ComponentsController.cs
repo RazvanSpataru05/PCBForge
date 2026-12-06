@@ -8,17 +8,17 @@ namespace PCBForge.backend.Controllers
     [Route("api/[controller]")]
     public class ComponentsController : ControllerBase
     {
-        private readonly IComponentRepository _repository;
+        private readonly IComponentRepository _componentRepository;
 
-        public ComponentsController(IComponentRepository repistory)
+        public ComponentsController(IComponentRepository componentRepository)
         {
-            _repository = repistory;
+            _componentRepository = componentRepository;
         }
 
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var componenets = await _repository.GetAllAsync();
+            var componenets = await _componentRepository.GetAllAsync();
 
             var result = componenets.Select(c => new ComponentDto
                {
@@ -36,7 +36,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("types")]
         public async Task<IActionResult> GetTypes()
         {
-            var types = await _repository.GetTypesAsync();
+            var types = await _componentRepository.GetTypesAsync();
 
             return Ok(types.Select(t => new ComponentTypeDto
             {

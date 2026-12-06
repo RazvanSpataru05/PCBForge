@@ -11,7 +11,7 @@ import {
     findPlacementProblems,
     outlineOf,
 } from './placementGeometry';
-import { buildPadMap, detachAnchors, findRoutingProblems, resolveTraces } from './routingGeometry';
+import { buildPadMap, detachAnchors, findInnerLayerItems, findRoutingProblems, resolveTraces } from './routingGeometry';
 import {
     DEFAULT_LAYER_COUNT,
     DEFAULT_TEXT_SIZE,
@@ -39,6 +39,7 @@ import SaveVersionModal from '../components/SaveVersionModal';
 import PropertiesPanel from '../components/PropertiesPanel';
 import VersionsPanel from '../components/VersionsPanel';
 import LayersPanel from '../components/LayersPanel';
+import LayerReduceModal from '../components/LayerReduceModal';
 import ToolRail from './ToolRail';
 import { Check, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
@@ -101,6 +102,7 @@ function EditorPage() {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
     const captureRef = useRef(null);
+    const [layerRemoval, setLayerRemoval] = useState(null);
 
     const { width, height, layers: layerCount } = board;
     const libraryOpen = activeTool === 'components';
@@ -141,13 +143,39 @@ function EditorPage() {
         markDirty();
     };
 
-    const handleChangeLayerCount = (count) => {
+    const applyLayerCount = (count) => {
         setBoard((prev) => ({ ...prev, layers: count }));
         if (count !== 4) {
             if (isInnerLayer(activeLayer)) setActiveLayer('top');
             setToolSettings((s) => ({ ...s, viaSpan: { from: 'top', to: 'bottom' } }));
         }
         markDirty();
+    };
+
+    const handleChangeLayerCount = (count) => {
+        if (count === layerCount) return;
+        if (count < layerCount) {
+            const removal = findInnerLayerItems(resolvedTraces, vias);
+            const total = removal.viaIds.size + removal.innerTraceIds.size + removal.linkedTraceIds.size;
+            if (total > 0) {
+                setLayerRemoval(removal);
+                return;
+            }
+        }
+        applyLayerCount(count);
+    };
+
+    const handleConfirmLayerReduce = () => {
+        const { viaIds, innerTraceIds, linkedTraceIds } = layerRemoval;
+        const removed = (id) => innerTraceIds.has(id) || linkedTraceIds.has(id);
+        setVias((prev) => prev.filter((v) => !viaIds.has(v.id)));
+        setTraces(detachAnchors(
+            resolvedTraces.filter((t) => !removed(t.id)),
+            (a) => a.type === 'trace' && removed(a.id)
+        ));
+        setSelectedItem(null);
+        setLayerRemoval(null);
+        applyLayerCount(2);
     };
 
     const handlePlace = (data) => {
@@ -263,6 +291,7 @@ function EditorPage() {
         const onKey = (e) => {
             const tag = e.target.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            if (layerRemoval || e.target.closest?.('.modal-backdrop')) return;
 
             if (/^[1-4]$/.test(e.key) && !ROUTING_TOOLS.includes(activeTool)) {
                 const layer = copperLayers(layerCount)[Number(e.key) - 1];
@@ -657,6 +686,14 @@ function EditorPage() {
                     onSaveAsNew={handleSaveAsNewVersion}
                     onOverwrite={handleOverwriteVersion}
                     onClose={() => setShowVersionModal(false)}
+                />
+            )}
+
+            {layerRemoval && (
+                <LayerReduceModal
+                    removal={layerRemoval}
+                    onCancel={() => setLayerRemoval(null)}
+                    onConfirm={handleConfirmLayerReduce}
                 />
             )}
         </div>

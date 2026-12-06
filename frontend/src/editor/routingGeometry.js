@@ -434,3 +434,17 @@ export function detachAnchors(traces, matches) {
         return start === trace.start && end === trace.end ? trace : { ...trace, start, end };
     });
 }
+
+export function findInnerLayerItems(traces, vias) {
+    const viaIds = new Set(vias.filter((v) => isInnerLayer(v.from) || isInnerLayer(v.to)).map((v) => v.id));
+    const endsInRemovedVia = (anchor) => anchor?.type === 'via' && viaIds.has(anchor.id);
+
+    const innerTraceIds = new Set();
+    const linkedTraceIds = new Set();
+    for (const trace of traces) {
+        if (isInnerLayer(trace.layer)) innerTraceIds.add(trace.id);
+        else if (endsInRemovedVia(trace.start) || endsInRemovedVia(trace.end)) linkedTraceIds.add(trace.id);
+    }
+
+    return { viaIds, innerTraceIds, linkedTraceIds };
+}

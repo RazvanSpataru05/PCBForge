@@ -22,6 +22,7 @@ Fișiere implicate:
 | `RoutingTool.jsx` | Uneltele Traces, Vias și Text: previzualizare, click-uri, taste |
 | `../components/RoutingInspector.jsx` | Setările uneltelor și proprietățile elementului selectat |
 | `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
+| `../components/LayerReduceModal.jsx` | Confirmarea la trecerea de la 4 la 2 straturi |
 | `PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
 
 ---
@@ -115,7 +116,15 @@ Verificarea pentru toată placa e necesară pentru că o versiune salvată mai d
 - Fiecare strat are culoarea lui. Stratul activ e desenat cu culoarea plină și deasupra celorlalte; celelalte au culoarea amestecată cu verdele plăcii (60%). Amestecul e calculat, nu e transparență: traseele care se suprapun nu creează pete mai închise.
 - **Ordinea pe axa Z** (camera privește de sus): placa 0, piesele 0.5, straturile inactive 0.60–0.63, stratul activ 0.66, via-urile 0.68, silkscreen 0.69–0.70, previzualizarea 0.9.
 - Pad-urile SMD există doar pe Top. Pad-urile cu gaură (THT, au `drill`) există pe toate straturile.
-- Dacă treci de la 4 la 2 straturi, nu se șterge nimic: traseele și via-urile care folosesc Inner 1/Inner 2 devin roșii și salvarea e blocată.
+- **2 → 4** se face direct: straturile interioare apar goale, iar via-urile through le traversează deja.
+- **4 → 2**: dacă straturile interioare sunt goale, trecerea se face direct. Altfel `findInnerLayerItems` (din `routingGeometry.js`) strânge trei liste, iar `LayerReduceModal` cere confirmare și arată câte elemente din fiecare se vor șterge:
+  1. via-urile blind și buried, adică orice via cu un capăt pe Inner 1/Inner 2;
+  2. traseele de pe Inner 1/Inner 2;
+  3. traseele de pe Top/Bottom care încep sau se termină într-unul din via-urile de la punctul 1. Fără via, ar rămâne cu un capăt care nu duce nicăieri, deci se șterg și ele.
+
+  La confirmare se șterg toate, iar traseele care se agățau de un traseu șters (ancoră de tip `trace`) rămân, dar cu capătul liber, la fel ca la ștergerea manuală. Piesele, via-urile through și textul nu sunt atinse. **Cancel** sau `Esc` lasă placa pe 4 straturi. Schimbarea nu ajunge pe server până la Save.
+- Cât timp fereastra e deschisă, scurtăturile editorului (Delete, săgeți, 1–4) sunt oprite, ca să nu modifice placa din spatele ei.
+- Serverul verifică oricum straturile (`BoardDataService`), deci o placă de 2 straturi cu elemente pe Inner 1/2 nu poate fi salvată nici ocolind fereastra.
 
 ## 8. Trasee
 
@@ -185,10 +194,28 @@ Rezoluția fixă contează pentru blur. Serverul aplică un blur gaussian cu σ 
 
 Blur-ul se face **pe server**, nu în browser. Un client modificat ar putea trimite o imagine clară, dar serverul o blurează oricum.
 
+### Cum decurge blurarea pe server
+
+Biblioteca folosită e **SkiaSharp** (licență MIT), varianta .NET a Skia, motorul grafic din Chrome și Android. Pe serverul Linux mai e nevoie de pachetul `SkiaSharp.NativeAssets.Linux.NoDependencies`, care conține partea nativă a bibliotecii. Am ales-o în locul ImageSharp, care cere licență comercială în versiunile fără vulnerabilități cunoscute.
+
+Pașii, în `ImageService.SaveTemplatePreviewAsync`:
+
+1. **Validare și decodare.** PNG-ul primit e verificat (mărime, extensie, conținut real, cel mult 40 de megapixeli) și decodat într-un `SKBitmap`, adică un tablou de pixeli RGBA în memorie.
+2. **Suprafața de desen.** Se creează un `SKSurface` gol, de aceeași mărime, pe care se va desena rezultatul.
+3. **Filtrul.** Un `SKPaint` primește un `SKImageFilter.CreateBlur(12, 12)`. Blur-ul gaussian înlocuiește fiecare pixel cu o medie ponderată a vecinilor: cei apropiați contează mult, cei depărtați puțin. σ = 12 px înseamnă că aproape toată ponderea vine dintr-o rază de ~36 px (3σ), adică ~3,6 mm pe placă. Un pad de 0,5 mm se „topește” în culoarea plăcii, dar un corp de piesă de 5 mm rămâne vizibil ca pată.
+4. **Marginile.** `SKShaderTileMode.Clamp` spune ce se întâmplă la marginea imaginii, unde nu există vecini: se repetă ultimul pixel. Fără el, marginile s-ar estompa spre transparent și ar apărea un chenar negru după conversia în JPG.
+5. **Desenarea.** Bitmap-ul e desenat pe suprafață prin pensula cu blur. Rezultatul e luat ca `SKImage` (`Snapshot`).
+6. **Salvarea.** Imaginea e encodată ca **JPG cu calitate 80** (o imagine blurată nu are detalii fine, deci JPG-ul e mult mai mic decât PNG-ul) și scrisă în `App_Data/uploads/previews/<guid>.jpg`. Re-encodarea elimină și metadatele sau datele ascunse în fișierul original.
+
+După salvare, `UpdateTemplateService.UpdatePreviewAsync` pune calea nouă în `templates.preview_image_path` și abia apoi șterge fișierul vechi. Imaginea e servită de `GET /api/images/previews/<guid>.jpg`.
+
+Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă reală: la 8 se mai disting traseele, la 18 nu se mai recunosc nici piesele.
+
 ## 14. Limitări cunoscute
 
 - Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.
 - Rețelele sunt deduse doar din legăturile desenate. Fără o schemă electrică, editorul nu poate ști că două pad-uri *ar trebui* legate; poate doar să împiedice legăturile accidentale (scurtcircuite).
 - Clearance-ul față de marginea plăcii e 0: cuprul poate atinge conturul. Fabricile cer de obicei 0.3 mm.
+- Pe plăcile reale de 4 straturi, Inner 1 și Inner 2 sunt de obicei planuri întregi de cupru (masă și alimentare), nu trasee. Editorul nu are încă planuri de cupru, așa că straturile interioare sunt folosite ca straturi obișnuite de rutare.
 - Preview-ul nu se reface când ștergi ultima versiune. Rămâne cel al versiunii șterse până la următoarea salvare.
