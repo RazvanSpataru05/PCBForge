@@ -60,6 +60,83 @@ const row = (n, pitch, bw, bh, d, drill) => ({
 const tp = (d) => ({ body: { w: d, h: d, round: true }, pads: [{ x: 0, y: 0, w: d, h: d, shape: "circle" }] });
 const mh = (d, drill) => ({ body: { w: d, h: d, round: true }, pads: [hole(0, 0, d, drill)] });
 
+const IN = 25.4;
+const PIN = 2.54;
+const pin = (x, y) => hole(x, y, 1.7, 1.0);
+const npth = (x, y, d) => hole(x, y, d, d);
+
+const pinModule = (perRow, rowSpacing, bw, bh, offsetY = 0) => {
+    const ys = Array.from({ length: perRow }, (_, i) => offsetY + (i - (perRow - 1) / 2) * PIN);
+    return {
+        body: { w: bw, h: bh },
+        pads: [
+            ...ys.map((y) => pin(-rowSpacing / 2, y)),
+            ...[...ys].reverse().map((y) => pin(rowSpacing / 2, y)),
+        ],
+    };
+};
+
+const headerAt = (pins, y, bw, bh, pitch = PIN) => ({
+    body: { w: bw, h: bh },
+    pads: pins.flatMap((n, rowIndex) =>
+        Array.from({ length: n }, (_, i) => pin((i - (n - 1) / 2) * pitch, y + rowIndex * pitch))),
+});
+
+const shield = (widthIn, heightIn, pinsIn, holesIn) => {
+    const at = ([x, y]) => [(x - widthIn / 2) * IN, (heightIn / 2 - y) * IN];
+    return {
+        body: { w: r(widthIn * IN), h: r(heightIn * IN) },
+        pads: [
+            ...pinsIn.map((p) => pin(...at(p))),
+            ...holesIn.map((p) => npth(...at(p), 3.2)),
+        ],
+    };
+};
+
+const run = (count, from, step, y) => Array.from({ length: count }, (_, i) => [r(from + i * step), y]);
+
+const UNO_PINS = [
+    ...run(8, 1.1, 0.1, 0.1),
+    ...run(6, 2.0, 0.1, 0.1),
+    ...run(8, 2.6, -0.1, 2.0),
+    ...run(10, 1.74, -0.1, 2.0),
+];
+const UNO_HOLES = [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4]];
+
+const MEGA_PINS = [
+    ...run(8, 1.1, 0.1, 0.1),
+    ...run(8, 2.0, 0.1, 0.1),
+    ...run(8, 2.9, 0.1, 0.1),
+    ...run(8, 2.6, -0.1, 2.0),
+    ...run(10, 1.74, -0.1, 2.0),
+    ...run(8, 2.74, 0.1, 2.0),
+    ...run(18, 2.0, -0.1, 0).flatMap(([y]) => [[3.8, y], [3.9, y]]),
+];
+const MEGA_HOLES = [[0.55, 0.1], [0.6, 2.0], [2.6, 0.3], [2.6, 1.4], [3.55, 2.0], [3.8, 0.1]];
+
+const castellated = (side, bottom, bw, bh, ep) => {
+    const lastY = bh / 2 - 1.5;
+    const sideYs = Array.from({ length: side }, (_, i) => lastY - (side - 1 - i) * 1.27);
+    const padX = bw / 2 - 0.25;
+    return {
+        body: { w: bw, h: bh },
+        pads: [
+            ...sideYs.map((y) => rect(-padX, y, 1.5, 0.9)),
+            ...Array.from({ length: bottom }, (_, i) => rect((i - (bottom - 1) / 2) * 1.27, bh / 2 - 0.25, 0.9, 1.5)),
+            ...[...sideYs].reverse().map((y) => rect(padX, y, 1.5, 0.9)),
+            rect(ep.x, ep.y, ep.size, ep.size),
+        ],
+    };
+};
+
+const sot23 = (perSide, pitch) => ({
+    body: { w: 2.9, h: 1.6 },
+    pads: [
+        ...Array.from({ length: perSide }, (_, i) => rect((i - (perSide - 1) / 2) * pitch, 1.1, pitch * 0.62, 1.0)),
+        ...Array.from({ length: perSide }, (_, i) => rect(((perSide - 1) / 2 - i) * pitch, -1.1, pitch * 0.62, 1.0)),
+    ],
+});
+
 export const FOOTPRINTS = {
 
     "0402": twoPad(1.0, 0.5, 0.5, 0.6, 1.0),
@@ -164,6 +241,54 @@ export const FOOTPRINTS = {
     "MH-M2": mh(4.4, 2.2),
     "MH-M3": mh(6.0, 3.2),
     EE16: dual(10, 2.5, 12.5, 1.6, 1.6, { w: 16, h: 14 }, 0.9),
+
+    // corrected packages
+    "TQFP-32": quad(32, 0.8, 8.4, 1.5, 0.55, 7),
+    "QFN-24": quad(24, 0.5, 3.9, 0.8, 0.25, 4, 2.6),
+    "QFN-56": quad(56, 0.4, 6.9, 0.8, 0.2, 7, 3.2),
+    "WSON-6": { body: { w: 2, h: 2 }, pads: [...dual(6, 0.65, 1.9, 0.7, 0.35, null).pads, rect(0, 0, 0.9, 1.6)] },
+    "SOT-23-6": sot23(3, 0.95),
+    "SOT-23-8": sot23(4, 0.65),
+    "LGA-8-2.5": dual(8, 0.65, 2.05, 0.5, 0.35, { w: 2.5, h: 2.5 }),
+    "DO-35": twoHole(3.8, 1.9, 7.62, 1.6, 0.8),
+    "HC49-SMD": twoPad(11.4, 4.7, 5.6, 2.1, 8.5),
+    "3215": twoPad(3.2, 1.5, 1.0, 1.8, 2.5),
+    "1812": twoPad(4.5, 3.2, 1.3, 3.4, 4.3),
+    "CASE-B-3528": twoPad(3.5, 2.8, 1.4, 2.4, 3.0),
+    "LED-5050": { body: { w: 5, h: 5 }, pads: [rect(-2.45, -1.6, 1.5, 1.0), rect(-2.45, 1.6, 1.5, 1.0), rect(2.45, 1.6, 1.5, 1.0), rect(2.45, -1.6, 1.5, 1.0)] },
+    "JST-PH-2": row(2, 2.0, 6.0, 4.5, 1.2, 0.75),
+    "U.FL": { body: { w: 2.6, h: 3.0 }, pads: [rect(0, -1.5, 1.0, 1.05), rect(-1.475, 0, 1.05, 2.2), rect(1.475, 0, 1.05, 2.2)] },
+    "HEADER-2x20": header(2, 20),
+    "MICROSD-PUSH": {
+        body: { w: 14, h: 15 },
+        pads: [
+            ...Array.from({ length: 8 }, (_, i) => rect((i - 3.5) * 1.1 - 0.8, -6.6, 0.7, 1.6)),
+            rect(4.6, -6.6, 1.0, 1.6),
+            rect(-6.9, -4.8, 1.4, 1.9), rect(6.9, -4.8, 1.4, 1.9),
+            rect(-6.9, 5.4, 1.4, 1.9), rect(6.9, 5.4, 1.4, 1.9),
+        ],
+    },
+
+    // RF and Wi-Fi modules soldered flat on the board
+    "ESP32-WROOM-32": castellated(14, 10, 18, 25.5, { x: 0, y: 1.8, size: 5 }),
+    "ESP32-S3-WROOM-1": castellated(14, 12, 18, 25.5, { x: 0, y: 1.8, size: 4 }),
+
+    // development boards plugged in on 2.54 mm pins
+    "ARDUINO-UNO-SHIELD": shield(2.7, 2.1, UNO_PINS, UNO_HOLES),
+    "ARDUINO-MEGA-SHIELD": shield(4.0, 2.1, MEGA_PINS, MEGA_HOLES),
+    "ARDUINO-NANO": pinModule(15, 15.24, 18, 45),
+    "ARDUINO-PRO-MINI": pinModule(12, 15.24, 18, 33),
+    "ESP32-DEVKITC-38": pinModule(19, 25.4, 28, 54.4, 2.5),
+    "NODEMCU-ESP8266": pinModule(15, 22.86, 26, 48, 3),
+    "WEMOS-D1-MINI": pinModule(8, 22.86, 25.6, 34.2, 4),
+    "RPI-PICO": pinModule(20, 17.78, 21, 51),
+    "XIAO": pinModule(7, 15.24, 17.8, 21),
+    "STM32-BLUEPILL": pinModule(20, 15.24, 22.5, 53),
+
+    // breakout modules
+    "HC-05": headerAt([6], -16.7, 16, 37),
+    "NRF24L01": headerAt([4, 4], -12, 15, 29),
+    "MICROSD-MODULE": headerAt([6], -19, 24, 42),
 };
 
 const DEFAULT_FOOTPRINT = {
@@ -174,7 +299,7 @@ const DEFAULT_FOOTPRINT = {
 export function getFootprint(name) {
     const fp = FOOTPRINTS[name];
     if (!fp) {
-        console.warn('Unknown Footprint: "${name}"');
+        console.warn(`Unknown footprint: "${name}"`);
         return DEFAULT_FOOTPRINT;
     }
     return fp;

@@ -328,6 +328,7 @@ function BoardCanvas({
                         highlightedIds={highlightedIds}
                         drag={drag?.kind === 'part' ? drag : null}
                         draggable={interactive}
+                        dimmed={!!routingTool}
                         onSelectInstance={(id) => {
                             onSelectItem(null);
                             onSelectInstance(id);

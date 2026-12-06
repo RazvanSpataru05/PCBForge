@@ -2,11 +2,15 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { getFootprint } from '../services/footprints';
 import { courtyardOf } from '../editor/placementGeometry';
-import FootprintView from './FootprintView';
+import { assignDesignators } from '../editor/designators';
+import PartArt, { SilkLabel } from './PartArt';
 
 const SELECTED_COLOR = '#2ee6a8';
 const CONFLICT_COLOR = '#ff4d4d';
+const ART_Z = 0.3;
 const noRaycast = () => null;
+
+const labelHeight = (courtyard) => Math.max(0.8, Math.min(2.2, Math.min(courtyard.w, courtyard.h) * 0.22));
 
 export default function PlacedLayer({
     placedComponents,
@@ -15,10 +19,12 @@ export default function PlacedLayer({
     highlightedIds,
     drag,
     draggable,
+    dimmed = false,
     onSelectInstance,
     onDragStart
 }) {
     const byId = useMemo(() => new Map(components.map((c) => [c.id, c])), [components]);
+    const designators = useMemo(() => assignDesignators(placedComponents, byId), [placedComponents, byId]);
 
     return (
         <>
@@ -33,6 +39,8 @@ export default function PlacedLayer({
                 const selected = p.instanceId === selectedInstanceId;
                 const conflicting = highlightedIds.has(p.instanceId);
                 const overlayColor = conflicting ? CONFLICT_COLOR : SELECTED_COLOR;
+                const designator = designators.get(p.instanceId);
+                const textHeight = labelHeight(courtyard);
 
                 return (
                     <group
@@ -41,7 +49,7 @@ export default function PlacedLayer({
                         rotation={[0, 0, -THREE.MathUtils.degToRad(pose.rotation)]}
                     >
                         {(selected || conflicting) && (
-                            <mesh position={[courtyard.cx, courtyard.cy, 0.03]} raycast={noRaycast}>
+                            <mesh position={[courtyard.cx, courtyard.cy, ART_Z + 0.06]} raycast={noRaycast}>
                                 <planeGeometry args={[courtyard.w, courtyard.h]} />
                                 <meshBasicMaterial
                                     color={overlayColor}
@@ -52,13 +60,18 @@ export default function PlacedLayer({
                             </mesh>
                         )}
 
-                        <FootprintView
-                            footprint={footprint}
-                            bodyColor='#1c1c1c'
-                            bodyOpacity={1}
-                            edgeColor='#ffffff'
-                            padOpacity={1}
-                        />
+                        <group position={[0, 0, ART_Z]}>
+                            <PartArt component={comp} footprint={footprint} dimmed={dimmed} />
+                            {designator && (
+                                <SilkLabel
+                                    text={designator}
+                                    x={courtyard.cx}
+                                    y={courtyard.cy + courtyard.h / 2 + textHeight * 0.7}
+                                    height={textHeight}
+                                    opacity={dimmed ? 0.5 : 1}
+                                />
+                            )}
+                        </group>
                         <mesh
                             position={[courtyard.cx, courtyard.cy, 0.05]}
                             onPointerDown={(e) => {

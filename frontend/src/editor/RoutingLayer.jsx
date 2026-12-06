@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import {
     LAYERS,
@@ -9,6 +9,7 @@ import {
     viaType,
 } from './layers';
 import { textOutline } from './routingGeometry';
+import { useFontReady } from './useFontReady';
 import { layerColor, layerZ, traceGeometry } from './routingStyle';
 
 const CONFLICT_COLOR = '#ff4d4d';
@@ -57,21 +58,6 @@ export function ViaShape({ via, ringColor, opacity = 1, z }) {
             </mesh>
         </group>
     );
-}
-
-function useFontReady() {
-    const [ready, setReady] = useState(() => document.fonts?.check?.(TEXT_FONT) ?? true);
-    useEffect(() => {
-        if (ready || !document.fonts) return;
-        let cancelled = false;
-        document.fonts.load(TEXT_FONT).then(() => {
-            if (!cancelled) setReady(true);
-        });
-        return () => {
-            cancelled = true;
-        };
-    }, [ready]);
-    return ready;
 }
 
 function textTexture(content, fontReady) {

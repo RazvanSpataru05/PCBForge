@@ -14,7 +14,10 @@ Fișiere implicate:
 | `BoardScene.jsx` | Placa (formă, mască, contur), grila, axele și liniile de cotă |
 | `Rulers.jsx` | Riglele de sus și din stânga, indicatorul cursorului și etichetele cotelor |
 | `boardModel.js` | Limitele dimensiunii plăcii (10–500 mm, pas 0.5) și presetările |
-| `../components/FootprintView.jsx` | Desenul unui footprint: corp dreptunghiular sau rotund, pad-uri |
+| `partArt.js` | Desenul realist al fiecărei piese, văzută de sus, într-un `<canvas>` 2D |
+| `../components/PartArt.jsx` | Pune desenul ca textură pe placă; eticheta designatorului (`SilkLabel`) |
+| `designators.js` | Numerotarea automată a pieselor (R1, C1, U1…) |
+| `useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
 | `layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
 | `routingGeometry.js` | Pad-urile pe placă, rutarea la 45°, rețelele (net-uri), distanțele și verificarea regulilor |
 | `routingStyle.js` | Culoarea și înălțimea (z) fiecărui strat, geometria unui traseu |
@@ -24,6 +27,8 @@ Fișiere implicate:
 | `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
 | `../components/LayerReduceModal.jsx` | Confirmarea la trecerea de la 4 la 2 straturi |
 | `PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
+| `../services/footprints.js` | Geometria fiecărui footprint (corp și pad-uri, în mm), după numele din baza de date |
+| `backend/Data/Scripts/AddDevBoardsAndFixFootprints.sql` | Plăcile de dezvoltare, modulele și corecturile de footprint din catalog |
 
 ---
 
@@ -220,7 +225,46 @@ După salvare, `UpdateTemplateService.UpdatePreviewAsync` pune calea nouă în `
 
 Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă reală: la 8 se mai disting traseele, la 18 nu se mai recunosc nici piesele.
 
-## 14. Limitări cunoscute
+## 14. Catalogul de componente și footprint-urile
+
+**Cum se leagă.** Tabela `components` ține doar numele piesei și **numele** footprint-ului (de exemplu `"TQFP-32"`). Geometria e în `footprints.js`, în obiectul `FOOTPRINTS`, cu cheia egală cu acel nume. Coordonatele sunt în mm, față de centrul corpului, cu `y` în jos. Un pad cu `drill` e THT și există pe toate straturile de cupru. Fără `drill`, pad-ul e SMD și stă doar pe Top. Un nume necunoscut cade pe un footprint implicit cu 2 pad-uri și apare un avertisment în consolă.
+
+**O componentă nouă** cere două lucruri: o intrare în `FOOTPRINTS` (dacă footprint-ul nu există deja) și un rând în `components`, adăugat printr-un script SQL în `backend/Data/Scripts/`.
+
+**Generatoare.** Majoritatea footprint-urilor sunt construite din câteva funcții:
+
+| Funcție | Ce produce | Exemple |
+|---|---|---|
+| `twoPad`, `twoHole` | 2 pad-uri SMD sau THT | 0603, DO-35 |
+| `dual`, `dip` | două rânduri de pini, numerotate pe rând stânga–dreapta | SOIC-8, DIP-8 |
+| `quad` | 4 laturi, opțional pad central (`ep`) | TQFP-32, QFN-56 |
+| `header` | grilă de pini la 2.54 mm | HEADER-2x20 |
+| `pinModule` | două rânduri lungi de pini, numerotate în sens invers acelor (stânga de sus în jos, dreapta de jos în sus), ca la plăcile reale | Arduino Nano, Pico, ESP32 DevKitC |
+| `shield` | pinii și găurile de prindere date în inch, cu originea în colțul stânga-jos al plăcii, ca în desenele oficiale Arduino | Uno, Mega |
+| `castellated` | pad-uri pe marginile stânga, jos și dreapta, plus pad-ul GND central | ESP32-WROOM-32 |
+| `headerAt` | unul sau mai multe rânduri scurte de pini, la capătul unui modul | HC-05, NRF24L01 |
+
+**Plăcile de dezvoltare** (categoria *Development Board*) se montează pe pini: footprint-ul are găurile pentru pinii plăcii și conturul ei, iar placa stă înfiptă în PCB. La Uno și Mega e invers: PCB-ul devine un shield, cu header-ele și găurile de prindere aliniate cu placa Arduino. Găurile de prindere sunt fără cupru (`drill` egal cu diametrul).
+
+**Precizie.** Distanțele dintre rânduri și pasul de 2.54 mm sunt cele standard. Pozițiile pinilor de la Mega (header-ul 14–21 și header-ul dublu) sunt aproximate din desenul plăcii. Înainte de fabricație, verifică-le pe o placă reală sau în desenul oficial.
+
+## 15. Desenul realist al pieselor
+
+**Ideea.** Fiecare piesă e pictată o singură dată într-un `<canvas>` 2D (`paintPart` din `partArt.js`) și folosită ca textură pe un dreptunghi plat. Desenul e în mm: contextul e scalat (16–96 px/mm, maximum 1536 px pe latură), deci funcțiile de desen lucrează direct cu coordonatele din `footprints.js`.
+
+**Aspectul.** `lookOf(component)` alege stilul după footprint, tip și nume: rezistor 0603 cu cod (`103`), condensator ceramic bej, electrolitic cu dungă, IC negru cu picioare argintii și punct pentru pinul 1, DIP cu crestătură, TO-220 cu tab metalic, header-e, conectori, module (ESP32 cu antenă), plăci de dezvoltare colorate (Nano albastru, Pico verde, NodeMCU negru) și shield-urile Uno/Mega. Pad-urile sunt aurii (ENIG), găurile negre.
+
+**Cache.** Textura se ține într-un `Map` după id-ul componentei, footprint și starea fontului. O piesă plasată de 50 de ori se pictează o singură dată.
+
+**Ordinea pe axa z.** Desenul stă la `ART_Z = 0.3` peste grupul pieselor, adică deasupra traseelor, cum arată o placă reală. Dreptunghiul invizibil pentru click rămâne jos (+0.05), așa că un click pe un traseu are în continuare prioritate.
+
+**Modul de rutare.** Cât timp e activă unealta Traces, Vias sau Text, desenul scade la 35% opacitate și peste el apare o a doua textură doar cu pad-urile. Se vede unde se leagă traseul, fără ca piesa să acopere cuprul.
+
+**Fantoma.** Folosește același desen, la 75% opacitate, colorat roșu când plasarea e interzisă.
+
+**Designatorii** nu se salvează. Se calculează la fiecare desenare, în ordinea plasării, cu prefixul tipului: R (rezistor), C, L, U (IC, senzor, optocuplor), D, Q, Y (cristal), J (conector, header, USB), LED, K (releu), SW, A (placă de dezvoltare), M (modul) și X pentru tipuri necunoscute. Ștergerea unei piese renumerotează restul.
+
+## 16. Limitări cunoscute
 
 - Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.

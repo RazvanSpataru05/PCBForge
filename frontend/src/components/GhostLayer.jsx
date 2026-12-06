@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getFootprint } from '../services/footprints';
 import { ROTATION_STEP, clampRotation, courtyardOf, snapToGrid as snap } from '../editor/placementGeometry';
-import FootprintView from './FootprintView';
+import PartArt from './PartArt';
 
 const VALID_COLOR = '#ffffff';
 const INVALID_COLOR = '#ff4d4d';
@@ -99,12 +99,11 @@ export default function GhostLayer({
                     position={[ghost.x, ghost.y, 1]}
                     rotation={[0, 0, -THREE.MathUtils.degToRad(ghost.rotation)]}
                 >
-                    <FootprintView
+                    <PartArt
+                        component={selectedComponent}
                         footprint={footprint}
-                        bodyColor={color}
-                        bodyOpacity={invalid ? 0.45 : 0.25}
-                        edgeColor={color}
-                        padOpacity={0.7}
+                        opacity={0.75}
+                        tint={invalid ? '#ff8a8a' : '#ffffff'}
                     />
                     <lineSegments
                         geometry={courtyardEdges}
