@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Validation;
-using PCBForge.backend.Exceptions;
+﻿using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Repositories;
 

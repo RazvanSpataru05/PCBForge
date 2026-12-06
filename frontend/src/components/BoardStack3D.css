@@ -1,0 +1,217 @@
+.stack3d {
+    --unit: 0.1em;
+    --gap-open: 5em;
+    --gap-closed: 0.3em;
+    margin: 0;
+    font-size: clamp(6.5px, 1.02vw, 12px);
+}
+
+.stack3d__viewport {
+    display: grid;
+    place-items: center;
+    height: 31em;
+    perspective: 140em;
+    perspective-origin: 50% 20%;
+}
+
+.stack3d__scene {
+    position: relative;
+    width: 36em;
+    height: 24em;
+    transform-style: preserve-3d;
+    transform: translateY(-1.5em) rotateX(57deg) rotateZ(-32deg);
+}
+
+.stack3d__layer {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--n) * var(--gap-open)));
+}
+
+.stack3d__sheet {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.stack3d__mask {
+    fill: #0b6b3a;
+    fill-opacity: 0.86;
+    stroke: #e8d44d;
+    stroke-opacity: 0.55;
+    stroke-width: 1.2;
+}
+
+.stack3d__layer--bottom .stack3d__mask {
+    fill-opacity: 0.7;
+}
+
+.stack3d__core {
+    fill: #c9b26b;
+    fill-opacity: 0.16;
+    stroke: #c9b26b;
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+}
+
+.stack3d__trace {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.stack3d__layer--in2 .stack3d__trace:last-of-type {
+    stroke-width: 5;
+}
+
+.stack3d__pad {
+    fill: #d4d4d4;
+}
+
+.stack3d__ring {
+    fill: #d4d4d4;
+    fill-opacity: 0.85;
+    stroke-width: 1.5;
+}
+
+.stack3d__via {
+    fill: #cfcfcf;
+}
+
+.stack3d__drill {
+    fill: #0b0b0b;
+}
+
+.stack3d__silk {
+    fill: #f2f2f2;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    text-anchor: middle;
+}
+
+.stack3d__silk--title {
+    text-anchor: start;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+}
+
+.part3d {
+    position: absolute;
+    left: calc(var(--x) * var(--unit));
+    top: calc(var(--y) * var(--unit));
+    width: calc(var(--w) * var(--unit));
+    height: calc(var(--h) * var(--unit));
+    transform-style: preserve-3d;
+    transform: translateZ(0.05em);
+}
+
+.part3d__face {
+    position: absolute;
+    background: color-mix(in srgb, var(--c) 62%, #000);
+}
+
+.part3d__face--top {
+    inset: 0;
+    background: var(--c);
+    transform: translateZ(calc(var(--d) * var(--unit)));
+}
+
+.part3d__face--n,
+.part3d__face--s {
+    left: 0;
+    width: 100%;
+    height: calc(var(--d) * var(--unit));
+}
+
+.part3d__face--n {
+    bottom: 100%;
+    transform-origin: bottom;
+    transform: rotateX(-90deg);
+    background: color-mix(in srgb, var(--c) 82%, #000);
+}
+
+.part3d__face--s {
+    top: 100%;
+    transform-origin: top;
+    transform: rotateX(90deg);
+}
+
+.part3d__face--e,
+.part3d__face--w {
+    top: 0;
+    height: 100%;
+    width: calc(var(--d) * var(--unit));
+}
+
+.part3d__face--e {
+    left: 100%;
+    transform-origin: left;
+    transform: rotateY(-90deg);
+}
+
+.part3d__face--w {
+    right: 100%;
+    transform-origin: right;
+    transform: rotateY(90deg);
+    background: color-mix(in srgb, var(--c) 82%, #000);
+}
+
+.part3d--chip .part3d__face--top {
+    background:
+        radial-gradient(circle at 0.8em 0.8em, #3a3a3e 0 0.28em, transparent 0.32em),
+        linear-gradient(135deg, #2a2a2e, var(--c) 60%);
+}
+
+.part3d--header .part3d__face--top {
+    background:
+        radial-gradient(circle, #d9b45a 0 24%, transparent 27%) center / 100% 20% repeat-y,
+        var(--c);
+}
+
+.stack3d__legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+}
+
+.stack3d__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stack3d__swatch {
+    width: 10px;
+    height: 3px;
+    border-radius: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .stack3d__layer {
+        animation: stack3d-separate 900ms cubic-bezier(0.65, 0, 0.35, 1) 700ms both;
+    }
+
+    .stack3d__legend {
+        animation: stack3d-fade 400ms ease-out 1350ms both;
+    }
+}
+
+@keyframes stack3d-separate {
+    from {
+        transform: translateZ(calc(var(--n) * var(--gap-closed)));
+    }
+}
+
+@keyframes stack3d-fade {
+    from {
+        opacity: 0;
+    }
+}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../services/api';
+import AuthLayout from '../components/AuthLayout';
+
 function RegisterPage() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
@@ -40,66 +42,82 @@ function RegisterPage() {
     }
 
     return (
-        <form onSubmit={handleSubmit}>
-            <h1>Create an account</h1>
+        <AuthLayout
+            title="Create an account"
+            subtitle="Design boards in the browser and publish them as templates."
+            switchText={<>Already have an account? <Link to="/login">Log in</Link></>}
+        >
+            <form className="auth-form" onSubmit={handleSubmit}>
+                <div className="auth-form__row">
+                    <div className="auth-field">
+                        <label htmlFor="firstName">First name</label>
+                        <input
+                            id="firstName"
+                            type="text"
+                            autoComplete="given-name"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                        />
+                    </div>
 
-            <p>
-                Already have an account? <Link to="/login">Log in</Link>
-            </p>
+                    <div className="auth-field">
+                        <label htmlFor="lastName">Last name</label>
+                        <input
+                            id="lastName"
+                            type="text"
+                            autoComplete="family-name"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                        />
+                    </div>
+                </div>
 
-            <label htmlFor="firstName">First name</label>
-            <input
-                id="firstName"
-                type="text"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-            />
+                <div className="auth-field">
+                    <label htmlFor="email">Email</label>
+                    <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
 
-            <label htmlFor="lastName">Last name</label>
-            <input
-                id="lastName"
-                type="text"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-            />
+                <div className="auth-field">
+                    <label htmlFor="password">Password</label>
+                    <input
+                        id="password"
+                        type="password"
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                </div>
 
-            <label htmlFor="email">Email</label>
-            <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-            />
+                <div className="auth-field">
+                    <label htmlFor="confirmPassword">Confirm password</label>
+                    <input
+                        id="confirmPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                </div>
 
-            <label htmlFor="password">Password</label>
-            <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-            />
+                {error.length > 0 && (
+                    <ul className="auth-form__error" role="alert">
+                        {error.map((msg, i) => (
+                            <li key={i}>{msg}</li>
+                        ))}
+                    </ul>
+                )}
 
-            <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-
-            {error.length > 0 && (
-                <ul role="alert">
-                    {error.map((msg, i) => (
-                        <li key={i}>{msg}</li>
-                    ))}
-                </ul>
-            )}
-
-            <button type="submit" disabled={loading}>
-                {loading ? 'Creating account...' : 'Create account'}
-            </button>
-
-        </form>
+                <button type="submit" className="auth-form__submit" disabled={loading}>
+                    {loading ? 'Creating account…' : 'Create account'}
+                </button>
+            </form>
+        </AuthLayout>
     );
 }
 

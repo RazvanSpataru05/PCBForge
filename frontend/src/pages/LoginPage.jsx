@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import AuthLayout from '../components/AuthLayout';
 
 function LoginPage() {
     const [email, setEmail] = useState('');
@@ -31,35 +32,41 @@ function LoginPage() {
     }
 
     return (
-        <form onSubmit={handleSubmit}>
-            <h1>Login</h1>
+        <AuthLayout
+            title="Log in"
+            subtitle="Open your boards and templates where you left them."
+            switchText={<>No account yet? <Link to="/register">Create one</Link></>}
+        >
+            <form className="auth-form" onSubmit={handleSubmit}>
+                <div className="auth-field">
+                    <label htmlFor="email">Email</label>
+                    <input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                </div>
 
-            <label htmlFor="email">Email</label>
-            <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-            />
+                <div className="auth-field">
+                    <label htmlFor="password">Password</label>
+                    <input
+                        id="password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                </div>
 
-            <label htmlFor="password">Password</label>
-            <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-            />
+                {error && <p className="auth-form__error" role="alert">{error}</p>}
 
-            {error && <p role="alert">{error}</p>}
-
-            <button type="submit" disabled={loading}>
-                {loading ? 'Logging in...' : 'Login'}
-            </button>
-
-            <p>
-                No account? <Link to="/register">Register</Link>
-            </p>
-        </form>
+                <button type="submit" className="auth-form__submit" disabled={loading}>
+                    {loading ? 'Logging in…' : 'Log in'}
+                </button>
+            </form>
+        </AuthLayout>
     );
 }
 
