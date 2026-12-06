@@ -88,5 +88,19 @@ namespace PCBForge.backend.Services
             _imageService.Delete(oldPath);
             return newPath;
         }
+        
+        public async Task SetVisibilityAsync(int id, bool isPublic, int userId)
+        {
+            var template = await _templateRepository.GetByIdAsync(id)
+                ?? throw new TemplateDoesNotExistException("Template does not exist.");
+
+            if (template.OwnerId != userId)
+            {
+                throw new TemplateOwnedByOtherUserException("Template is owned by another user.");
+            }
+
+            template.IsPublic = isPublic;
+            await _templateRepository.UpdateAsync(template);
+        }
     }
 }

@@ -116,6 +116,37 @@ namespace PCBForge.backend.Controllers
             return Ok(list);
         }
 
+        [AllowAnonymous]
+        [HttpGet("latest")]
+        public async Task<IActionResult> GetLatest([FromQuery] int count = 12)
+        {
+            var list = await _getTemplateService.GetLatestPublicAsync(count);
+            return Ok(list);
+        }
+
+        [HttpPut("{id}/visibility")]
+        public async Task<IActionResult> SetVisibility(int id, TemplateVisibilityDto dto)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claim is missing or is invalid.");
+            }
+
+            try
+            {
+                await _updateTemplateService.SetVisibilityAsync(id, dto.IsPublic, userId);
+                return NoContent();
+            }
+            catch (TemplateOwnedByOtherUserException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return NotFound(ex.Message);
+            }
+        }
+
         [HttpPut("{id}/preview")]
         [RequestSizeLimit(ImageService.MaxRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]

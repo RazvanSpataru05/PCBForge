@@ -22,13 +22,27 @@ const FIT_MARGIN_MM = 14;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 60;
 const ROUTING_TOOLS = ['traces', 'vias', 'text'];
+const RIGHT_CLICK_SLOP_PX = 4;
 
 const wrapRotation = (r) => (r > 180 ? r - 360 : r <= -180 ? r + 360 : r);
 
-function FitToBoard({ width, height, outlinesRef }) {
-    const { camera, size, controls } = useThree();
+function coveredLeft(overlay, canvas) {
+    if (!overlay) return 0;
+    const o = overlay.getBoundingClientRect();
+    const c = canvas.getBoundingClientRect();
+    if (o.bottom <= c.top || o.top >= c.bottom) return 0;
+    return Math.max(0, Math.min(o.right, c.right) - c.left);
+}
+
+function FitToBoard({ width, height, outlinesRef, overlayRef }) {
+    const { camera, size, controls, gl } = useThree();
+    const fittedRef = useRef(null);
 
     useEffect(() => {
+        const key = `${width}x${height}`;
+        if (fittedRef.current === key || !controls || size.width === 0 || size.height === 0) return;
+        fittedRef.current = key;
+
         let minX = 0;
         let minY = 0;
         let maxX = width;
@@ -45,14 +59,16 @@ function FitToBoard({ width, height, outlinesRef }) {
         const cx = (minX + maxX) / 2 - FIT_MARGIN_MM / 4;
         const cy = (minY + maxY) / 2 - FIT_MARGIN_MM / 4;
 
-        camera.zoom = Math.min(size.width / spanX, size.height / spanY);
-        camera.position.set(cx, cy, 100);
+        const inset = coveredLeft(overlayRef?.current, gl.domElement);
+        const zoom = Math.min((size.width - inset) / spanX, size.height / spanY);
+        const x = cx - inset / 2 / zoom;
+
+        camera.zoom = zoom;
+        camera.position.set(x, cy, 100);
         camera.updateProjectionMatrix();
-        if (controls) {
-            controls.target.set(cx, cy, 0);
-            controls.update();
-        }
-    }, [camera, controls, size.width, size.height, width, height, outlinesRef]);
+        controls.target.set(x, cy, 0);
+        controls.update();
+    }, [camera, controls, gl, size.width, size.height, width, height, outlinesRef, overlayRef]);
 
     return null;
 }
@@ -117,12 +133,14 @@ function BoardCanvas({
     onChangeLayer,
     onExitTool,
     captureRef,
+    overlayRef,
 }) {
     const { width, height } = board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
     const [drag, setDrag] = useState(null);
     const dragRef = useRef(null);
     const suppressClickRef = useRef(false);
+    const rightDownRef = useRef(null);
     const rulersRef = useRef(null);
     const outlinesRef = useRef(outlines);
 
@@ -262,17 +280,41 @@ function BoardCanvas({
         onSelectItem(null);
     };
 
+    const handleStagePointerDown = (e) => {
+        rightDownRef.current = e.button === 2 ? { x: e.clientX, y: e.clientY } : null;
+    };
+
+    const handleStageContextMenu = (e) => {
+        e.preventDefault();
+        const start = rightDownRef.current;
+        rightDownRef.current = null;
+        if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > RIGHT_CLICK_SLOP_PX) return;
+        if (routingTool) {
+            onExitTool();
+            return;
+        }
+        if (selectedComponent) onDeselect();
+        if (selectedItem || selectedInstanceId) {
+            onSelectInstance(null);
+            onSelectItem(null);
+        }
+    };
+
     return (
         <div className="board-view">
             <Rulers ref={rulersRef} board={{ width, height }} />
-            <div className="board-view__stage">
+            <div
+                className="board-view__stage"
+                onPointerDownCapture={handleStagePointerDown}
+                onContextMenu={handleStageContextMenu}
+            >
                 <Canvas orthographic camera={{ position: [cx, cy, 100], zoom: 6 }}>
                     <color attach="background" args={['#0b0b0b']} />
                     <OrbitControls makeDefault enableRotate={false}
                         minZoom={MIN_ZOOM}
                         maxZoom={MAX_ZOOM}
                     />
-                    <FitToBoard width={width} height={height} outlinesRef={outlinesRef} />
+                    <FitToBoard width={width} height={height} outlinesRef={outlinesRef} overlayRef={overlayRef} />
                     <ViewReporter rulersRef={rulersRef} />
                     <PreviewCapture captureRef={captureRef} width={width} height={height} />
                     <DragControls drag={drag} setDrag={setDrag} onDrop={handleDrop} />
@@ -321,6 +363,7 @@ function BoardCanvas({
                             padMap={routing.padMap}
                             traces={routing.traces}
                             vias={vias}
+                            texts={texts}
                             items={routing.items}
                             netOf={routing.netOf}
                             onCommit={onCommitRouting}

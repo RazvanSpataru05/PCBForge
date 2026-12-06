@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronRight, Search, X } from 'lucide-react';
 import FootprintGlyph from './FootprintGlyph';
 
-export default function ComponentLibrary({ components, selectedId, onSelect }) {
+export default function ComponentLibrary({ ref, components, selectedId, onSelect }) {
     const [search, setSearch] = useState('');
     const [openTypes, setOpenTypes] = useState(() => new Set());
 
@@ -31,7 +31,7 @@ export default function ComponentLibrary({ components, selectedId, onSelect }) {
     };
 
     return (
-        <aside className="panel library">
+        <aside ref={ref} className="panel library">
             <header className="panel__header">
                 <h2 className="panel__title">Parts</h2>
                 <span className="panel__count">{total}</span>

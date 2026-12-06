@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://localhost:7090',
+        target: process.env.API_TARGET ?? 'https://localhost:7090',
         changeOrigin: true,
         secure: false,
       },

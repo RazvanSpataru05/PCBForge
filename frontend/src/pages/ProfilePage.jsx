@@ -88,7 +88,7 @@ export default function ProfilePage() {
                                 Remove
                             </button>
                         )}
-                        <span className="profile__hint">PNG or JPG, up to 12 MB.</span>
+                        
                     </div>
                 </div>
 

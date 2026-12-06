@@ -1,6 +1,6 @@
 import { getFootprint } from '../services/footprints';
 import { CLEARANCE, isInnerLayer, layerSpan, textBoxSize } from './layers';
-import { snapToGrid } from './placementGeometry';
+import { outlinesOverlap, snapToGrid } from './placementGeometry';
 
 const EPSILON = 1e-6;
 const ALL_COPPER = ['top', 'in1', 'in2', 'bottom'];
@@ -345,15 +345,20 @@ export function findRoutingProblems({ padMap, traces, vias, texts, layerCount, w
     }
 
     for (const text of texts) {
-        if (!textFits(text, items, width, height)) problems.add(`text:${text.id}`);
+        if (!textFits(text, items, width, height, texts)) problems.add(`text:${text.id}`);
     }
 
     return { problems, netOf, items };
 }
 
-export function textFits(text, items, width, height) {
+export function textFits(text, items, width, height, texts = []) {
     const outline = textOutline(text);
     if (!insideBoard(outline, 0, width, height)) return false;
+
+    for (const other of texts) {
+        if (other.id === text.id || other.side !== text.side) continue;
+        if (outlinesOverlap(outline, textOutline(other))) return false;
+    }
 
     const bounds = boundsOf(outline, 0);
     for (const it of items) {

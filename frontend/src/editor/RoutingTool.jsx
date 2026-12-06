@@ -58,6 +58,7 @@ export default function RoutingTool({
     padMap,
     traces,
     vias,
+    texts,
     items,
     netOf,
     onCommit,
@@ -130,8 +131,8 @@ export default function RoutingTool({
             size: settings.textSize,
             side: settings.textSide,
         };
-        return { text, valid: textFits(text, items, width, height) };
-    }, [tool, point, settings.textContent, settings.textSize, settings.textSide, textRotation, items, width, height]);
+        return { text, valid: textFits(text, items, width, height, texts) };
+    }, [tool, point, settings.textContent, settings.textSize, settings.textSide, textRotation, items, texts, width, height]);
 
     const anchorSpans = (anchor, layer) => {
         if (anchor.type === 'pad') return !!padMap.get(`${anchor.part}:${anchor.pad}`)?.layers.includes(layer);

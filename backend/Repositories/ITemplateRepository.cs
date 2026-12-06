@@ -11,5 +11,6 @@ namespace PCBForge.backend.Repositories
         public Task<List<TemplateListItemDto>> GetByOwnerIdAsync(int userId);
         public Task UpdateDetailsAsync(int id, EditTemplateDetailsDto dto, int userId);
         public Task<bool> ExistsByOwnerAndNameAsync(int ownerId, string name, int? excludeId = null);
+        public Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count);
     } 
 }

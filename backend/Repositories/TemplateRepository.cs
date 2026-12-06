@@ -44,6 +44,7 @@ namespace PCBForge.backend.Repositories
                     PreviewImagePath = t.PreviewImagePath,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
+                    IsPublic = t.IsPublic,
                 })
                 .ToListAsync();
         }
@@ -74,6 +75,25 @@ namespace PCBForge.backend.Repositories
                 .AnyAsync(t => t.OwnerId == ownerId
                             && t.Name.ToLower() == lowered
                             && (excludeId == null || t.Id != excludeId));
+        }
+
+        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count)
+        {
+            return await _context.Templates
+                .AsNoTracking()
+                .Where(t => t.IsPublic)
+                .OrderByDescending(t => t.CreatedAt)
+                .Take(count)
+                .Select(t => new PublicTemplateDto
+                {
+                    Id = t.Id,
+                    Name = t.Name,
+                    Description = t.Description,
+                    PreviewImagePath = t.PreviewImagePath,
+                    AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
+                    CreatedAt = t.CreatedAt
+                })
+                .ToListAsync();
         }
     }
 }

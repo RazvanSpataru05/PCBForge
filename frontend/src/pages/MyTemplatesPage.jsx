@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyTemplates, updateTemplateDetails } from '../services/templateService';
+import { getMyTemplates, setTemplateVisibility, updateTemplateDetails } from '../services/templateService';
 import TemplateCard from '../components/TemplateCard';
 import EditTemplateModal from '../components/EditTemplateModal';
 import './MyTemplatesPage.css';
@@ -40,6 +40,23 @@ export default function MyTemplatesPage() {
         }
     };
 
+    const [visibilityBusyId, setVisibilityBusyId] = useState(null);
+    const [visibilityError, setVisibilityError] = useState(null);
+
+    const handleToggleVisibility = async (template) => {
+        const next = !template.isPublic;
+        setVisibilityBusyId(template.id);
+        setVisibilityError(null);
+        try {
+            await setTemplateVisibility(template.id, next);
+            setTemplates((prev) => prev.map((t) => (t.id === template.id ? { ...t, isPublic: next } : t)));
+        } catch (err) {
+            setVisibilityError(`Couldn’t change “${template.name}”: ${err.message}`);
+        } finally {
+            setVisibilityBusyId(null);
+        }
+    };
+
     useEffect(() => {
         getMyTemplates()
             .then(setTemplates)
@@ -57,6 +74,10 @@ export default function MyTemplatesPage() {
                 <Link to="/editor" className="my-templates__create">Create template</Link>
             </header>
 
+            {visibilityError && (
+                <p className="my-templates__status my-templates__status--error" role="alert">{visibilityError}</p>
+            )}
+
             {templates.length === 0 ? (
 
                 <p className="my-templates__status">You have no templates.</p>
@@ -66,7 +87,9 @@ export default function MyTemplatesPage() {
                         <TemplateCard
                             key={t.id}
                             template={t}
-                            onEdit={handleEdit} />
+                            onEdit={handleEdit}
+                            onToggleVisibility={handleToggleVisibility}
+                            visibilityBusy={visibilityBusyId === t.id} />
                     ))}
 
                     {editingTemplate && (

@@ -102,6 +102,7 @@ function EditorPage() {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
     const captureRef = useRef(null);
+    const libraryRef = useRef(null);
     const [layerRemoval, setLayerRemoval] = useState(null);
 
     const { width, height, layers: layerCount } = board;
@@ -586,11 +587,12 @@ function EditorPage() {
                 </button>
             </header>
 
-            <div className={`editor__body${libraryOpen ? '' : ' editor__body--drawer-closed'}`}>
+            <div className="editor__body">
                 <ToolRail activeTool={activeTool} onSelectTool={handleSelectTool} />
 
                 {libraryOpen && (
                     <ComponentLibrary
+                        ref={libraryRef}
                         components={components}
                         selectedId={selectedComponent?.id}
                         onSelect={handleSelectFromLibrary}
@@ -601,6 +603,7 @@ function EditorPage() {
                     <BoardCanvas
                         board={board}
                         captureRef={captureRef}
+                        overlayRef={libraryRef}
                         selectedComponent={selectedComponent}
                         components={components}
                         placedComponents={placedComponents}

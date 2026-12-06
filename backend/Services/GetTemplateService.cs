@@ -6,6 +6,7 @@ namespace PCBForge.backend.Services
 {
     public class GetTemplateService : IGetTemplateService
     {
+        public const int MaxLatestCount = 24;
         private readonly ITemplateRepository _templateRepository;
         private readonly ITemplateVersionRepository _versionRepository;
         private readonly IBoardDataService _boardDataService;
@@ -48,6 +49,11 @@ namespace PCBForge.backend.Services
         public async Task<List<TemplateListItemDto>> GetAllByOwnerAsync(int ownerId)
         {
             return await _templateRepository.GetByOwnerIdAsync(ownerId);
+        }
+
+        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count)
+        {
+            return await _templateRepository.GetLatestPublicAsync(Math.Clamp(count, 1, MaxLatestCount));
         }
     }
 }

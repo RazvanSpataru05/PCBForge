@@ -37,7 +37,8 @@ Fișiere implicate:
 - **Riglele** sunt două `<canvas>` 2D, nu obiecte din scenă. În fiecare cadru, `ViewReporter` citește poziția camerei, zoom-ul și dimensiunea vederii. Dacă s-a schimbat ceva, sau dacă s-a mișcat cursorul, redesenează riglele. Transformarea folosită este `ecran_x = (x − camera_x) · zoom + lățime/2` (pe Y semnul e inversat). Pasul gradațiilor se alege automat din 0.5, 1, 2, 5, 10… mm, ca etichetele să fie la cel puțin 56 px una de alta. Zona plăcii e mai deschisă pe riglă, iar poziția cursorului e o linie verde.
 - **Etichetele cotelor** („100.00 mm”) sunt elemente HTML poziționate cu aceeași transformare, ca textul să rămână clar la orice zoom.
 - **Dimensiunea plăcii** se schimbă din panoul Board. Valoarea se rotunjește la 0.5 mm și se limitează la 10–500 mm (backend-ul acceptă 1–500). Dacă placa se micșorează și unele piese rămân în afară, ele devin roșii și salvarea e blocată, ca la plasare.
-- **Încadrarea**: la deschidere și la schimbarea dimensiunii, camera încadrează placa plus toate piesele (inclusiv cele ieșite din placă), cu 14 mm margine.
+- **Încadrarea**: la deschidere și la schimbarea dimensiunii **plăcii**, camera încadrează placa plus toate piesele (inclusiv cele ieșite din placă), cu 14 mm margine. `FitToBoard` ține minte pentru ce dimensiune a încadrat ultima dată (`fittedRef`) și nu mai repetă încadrarea când se schimbă doar mărimea canvas-ului. Așa zoom-ul și poziția rămân cum le-ai lăsat când schimbi unealta sau redimensionezi fereastra. Încadrarea așteaptă ca `OrbitControls` să existe, pentru că altfel ținta controalelor ar rămâne în (0, 0) și camera ar privi oblic.
+- **Biblioteca de componente** e un panou suprapus peste marginea stângă a canvas-ului (`position: absolute`), nu o coloană din grid. Deschiderea sau închiderea ei nu schimbă mărimea canvas-ului, deci scena nu se redimensionează și nu „sare”. La încadrare, `coveredLeft` măsoară cât din canvas acoperă panoul, iar placa e centrată în zona rămasă vizibilă. Pe ecrane sub 760 px biblioteca rămâne în flux, deasupra canvas-ului.
 
 ## 1. Sistemul de coordonate
 
@@ -106,6 +107,13 @@ Detalii:
 - tragerea e dezactivată cât timp e aleasă o componentă din bibliotecă, ca să nu se confunde cu plasarea.
 
 Toate mutările trec prin `handleMove`, deci regula de validare există într-un singur loc.
+
+**Click dreapta** oriunde pe canvas (`handleStageContextMenu` din `BoardCanvas`) te întoarce la starea „nimic ales”:
+- cu unealta Traces, Vias sau Text activă, iese din unealtă (ca un click pe același buton din bara din stânga). Traseul în curs de desenare se anulează cu toate colțurile lui (un traseu se salvează abia când îl termini); traseele terminate înainte rămân;
+- cu o componentă aleasă din bibliotecă, o deselectează (fantoma dispare);
+- cu o componentă, un traseu, un via sau un text selectat pe placă, îl deselectează. Același efect îl au click-ul pe o zonă goală și `Esc`.
+
+Tragerea cu butonul drept mută camera, deci se deselectează doar dacă mouse-ul s-a mișcat cel mult 4 px între apăsare și eliberare (`RIGHT_CLICK_SLOP_PX`). Meniul contextual al browserului e oprit pe canvas.
 
 Verificarea pentru toată placa e necesară pentru că o versiune salvată mai demult (sau o placă micșorată) poate conține deja componente suprapuse sau ieșite din placă. Plasarea nouă nu le poate produce, dar datele vechi da.
 
@@ -176,6 +184,7 @@ Componentele nu au o schemă electrică, deci rețelele se **deduc din legături
 - Textul are conținut (max 64 caractere), înălțime (0.8–3 mm din presetări), rotație (pași de 15°) și o față: Top sau Bottom. Pe Bottom e desenat **oglindit**, pentru că e citit privind placa de dedesubt.
 - Se desenează ca o textură: textul e scris o dată într-un `<canvas>` 2D cu JetBrains Mono și pus pe un dreptunghi. Fontul are lățimea fixă de 0.6 din înălțime, deci dreptunghiul are exact `caractere × 0.6 × înălțime` pe `înălțime` (`textBoxSize`). Același dreptunghi e folosit la verificări.
 - **Reguli** (`textFits`): dreptunghiul rotit trebuie să fie pe placă și să nu atingă pad-uri sau via-uri de pe fața lui (vopseaua nu se pune peste cupru expus). Peste trasee e permis, ca în realitate.
+- **Textele nu se pot suprapune** dacă sunt pe aceeași față. Dreptunghiurile rotite sunt comparate cu același test SAT ca la componente (`outlinesOverlap`); atingerea pe o latură e permisă. Un text pe Top și unul pe Bottom pot sta în același loc, pentru că sunt tipărite pe fețe diferite. La plasare, fantoma devine roșie și click-ul nu pune nimic. Un text mutat sau modificat din inspector (conținut, mărime, rotație) peste altul devine roșu și blochează salvarea, ca orice problemă de rutare.
 - Unealta Text: scrii conținutul în panou, rotița rotește, click plasează. După plasare, textul se selectează cu click, se trage cu mouse-ul, săgețile îl mută și `R` îl rotește.
 
 ## 12. Salvarea

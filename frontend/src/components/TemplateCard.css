@@ -77,3 +77,63 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+.visibility-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 4px 8px 4px 4px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-ui);
+    background: transparent;
+    color: var(--ink-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color var(--ease), color var(--ease);
+}
+
+.visibility-switch:hover:not(:disabled) {
+    border-color: var(--c-ink);
+    color: var(--c-ink);
+}
+
+.visibility-switch:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.visibility-switch__track {
+    position: relative;
+    width: 26px;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--c-line);
+    transition: background-color var(--ease);
+}
+
+.visibility-switch__track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--c-ink);
+    transition: transform var(--ease);
+}
+
+.visibility-switch--on {
+    color: var(--c-signal);
+}
+
+.visibility-switch--on .visibility-switch__track {
+    background: var(--c-signal);
+}
+
+.visibility-switch--on .visibility-switch__track::after {
+    background: var(--c-void);
+    transform: translateX(12px);
+}

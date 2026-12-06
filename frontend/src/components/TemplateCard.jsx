@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { imageUrl } from '../services/imageService';
 import './TemplateCard.css';
 
-export default function TemplateCard({ template, onEdit, onDelete }) {
-    const { id, name, description, previewImagePath, createdAt, updatedAt } = template;
+export default function TemplateCard({ template, onEdit, onToggleVisibility, visibilityBusy }) {
+    const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic } = template;
     const [editingTemplate, setEditingTemplate] = useState(null);
 
     return (
@@ -35,6 +35,22 @@ export default function TemplateCard({ template, onEdit, onDelete }) {
             <div className="template-card__bottom">
                 <div className="template-card__date">Created: {createdAt.slice(0, 10)}</div>
                 <div className="template-card__date">Updated: {updatedAt.slice(0, 10)}</div>
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!!isPublic}
+                    className={`visibility-switch${isPublic ? ' visibility-switch--on' : ''}`}
+                    disabled={visibilityBusy}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onToggleVisibility(template);
+                    }}
+                    title={isPublic ? 'Shown on the home page. Click to make it private.' : 'Only you can see it. Click to show it on the home page.'}
+                >
+                    <span className="visibility-switch__track" aria-hidden="true" />
+                    {isPublic ? 'Public' : 'Private'}
+                </button>
                 <p className="template-card__description">{description || 'No description'}</p>
                 
             </div>

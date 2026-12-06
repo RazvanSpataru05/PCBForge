@@ -34,6 +34,11 @@ async function send(url, { method = 'GET', body } = {}) {
 export const createTemplate = (dto) =>
     send('/api/templates/create', { method: 'POST', body: dto });
 
+export const getLatestTemplates = (count = 12) =>
+    send(`/api/templates/latest?count=${count}`);
+
+export const setTemplateVisibility = (id, isPublic) =>
+    send(`/api/templates/${id}/visibility`, { method: 'PUT', body: { isPublic } });
 export const getMyTemplates = () =>
     send('/api/templates');
 

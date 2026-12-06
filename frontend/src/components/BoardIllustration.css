@@ -1,0 +1,140 @@
+.board-art {
+    --pcb-mask: #0b6b3a;
+    --pcb-edge: #e8d44d;
+    --pcb-pad: #d9b84a;
+    --pcb-top: #e0763a;
+    --pcb-bottom: #4f86d9;
+    --pcb-via: #cfcfcf;
+
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.board-art__mask {
+    fill: var(--pcb-mask);
+}
+
+.board-art__grid {
+    stroke: var(--c-ink);
+    stroke-opacity: 0.06;
+    stroke-width: 1;
+}
+
+.board-art__edge {
+    fill: none;
+    stroke: var(--pcb-edge);
+    stroke-width: 2;
+}
+
+.board-art__hole {
+    fill: var(--c-void);
+    stroke: var(--pcb-pad);
+    stroke-width: 3;
+}
+
+.board-art__trace {
+    fill: none;
+    stroke: var(--pcb-top);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.board-art__trace--bottom {
+    stroke: var(--pcb-bottom);
+    stroke-opacity: 0.75;
+}
+
+.board-art__pad {
+    fill: var(--pcb-pad);
+}
+
+.board-art__body {
+    fill: var(--c-surface);
+}
+
+.board-art__pin1 {
+    fill: var(--c-line);
+}
+
+.board-art__outline {
+    fill: none;
+    stroke: var(--c-ink);
+    stroke-width: 1.5;
+}
+
+.board-art__drill {
+    fill: var(--c-void);
+}
+
+.board-art__via {
+    fill: var(--pcb-via);
+}
+
+.board-art__silk text {
+    fill: var(--c-ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-anchor: middle;
+}
+
+.board-art__silk .board-art__title {
+    text-anchor: start;
+    font-size: 13px;
+}
+
+/* One build sequence on load: outline, parts, copper, vias, silkscreen. */
+@media (prefers-reduced-motion: no-preference) {
+    .board-art__edge {
+        stroke-dasharray: 1;
+        animation: board-art-draw 700ms ease-out both;
+    }
+
+    .board-art__mask {
+        animation: board-art-fade 500ms ease-out both;
+    }
+
+    .board-art__part {
+        animation: board-art-place 220ms ease-out both;
+        animation-delay: calc(500ms + var(--i) * 90ms);
+    }
+
+    .board-art__trace {
+        stroke-dasharray: 1;
+        animation: board-art-draw 420ms ease-in-out both;
+        animation-delay: calc(1250ms + var(--i) * 110ms);
+    }
+
+    .board-art__vias {
+        animation: board-art-fade 200ms ease-out both;
+        animation-delay: 2050ms;
+    }
+
+    .board-art__silk {
+        animation: board-art-fade 300ms ease-out both;
+        animation-delay: 2600ms;
+    }
+}
+
+@keyframes board-art-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes board-art-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes board-art-place {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
