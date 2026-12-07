@@ -272,7 +272,7 @@ Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă real
 
 Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via sau un text, ca să rămână vizibile proprietățile elementului selectat.
 
-**De unde vin datele.** BOM-ul se calculează în browser (`buildBom` din `bom.js`), din piesele aflate în acel moment în editor, deci include și modificările nesalvate. Prețul pe bucată vine de la `/api/components`, câmpul `price`: prețul cu cea mai recentă dată `valid_from` care nu e în viitor. Tabela `bom_items` nu e folosită.
+**De unde vin datele.** BOM-ul se calculează în browser (`buildBom` din `bom.js`), din piesele aflate în acel moment în editor, deci include și modificările nesalvate. Prețul pe bucată vine de la `/api/components`, câmpul `price`: prețul cu cea mai recentă dată `valid_from` care nu e în viitor. Nu se salvează nicăieri: vechea tabelă `bom_items` a fost ștearsă (`backend/Data/Scripts/DropBomItems.sql`), pentru că BOM-ul se calculează mereu din placă.
 
 **Calculul.**
 - Piesele se grupează după componentă: 3 LED-uri identice fac un singur rând, `3 × 0.05 = 0.15`.

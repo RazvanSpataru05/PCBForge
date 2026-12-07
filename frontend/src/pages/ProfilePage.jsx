@@ -4,6 +4,8 @@ import { ImageUp, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import AvatarCropModal from '../components/AvatarCropModal';
+import MyTemplatesSection from '../components/MyTemplatesSection';
+import useMyTemplates from '../components/useMyTemplates';
 import { IMAGE_ACCEPT, removeAvatar, uploadAvatar, validateImageFile } from '../services/imageService';
 import './ProfilePage.css';
 
@@ -14,6 +16,7 @@ export default function ProfilePage() {
     const [error, setError] = useState(null);
     const [cropError, setCropError] = useState(null);
     const [busy, setBusy] = useState(false);
+    const { templates, setTemplates, error: templatesError } = useMyTemplates(!!user);
 
     if (loading) return <div className="profile__state">Loading…</div>;
     if (!user) return <Navigate to="/login" replace />;
@@ -58,51 +61,68 @@ export default function ProfilePage() {
         }
     };
 
+    const publicCount = templates ? templates.filter((t) => t.isPublic).length : null;
+
     return (
         <div className="profile">
-            <h1 className="profile__title">Profile</h1>
-
-            <section className="profile__card">
+            <aside className="profile__card" aria-label="Your account">
                 <div className="profile__photo">
                     <Avatar user={user} size={96} />
-                    <div className="profile__photo-actions">
-                        <input
-                            ref={inputRef}
-                            type="file"
-                            accept={IMAGE_ACCEPT}
-                            onChange={handlePick}
-                            hidden
-                        />
-                        <button
-                            type="button"
-                            className="profile__button profile__button--primary"
-                            onClick={() => inputRef.current?.click()}
-                            disabled={busy}
-                        >
-                            <ImageUp size={14} strokeWidth={1.75} />
-                            {user.avatarPath ? 'Change photo' : 'Upload photo'}
-                        </button>
-                        {user.avatarPath && (
-                            <button type="button" className="profile__button" onClick={handleRemove} disabled={busy}>
-                                <Trash2 size={14} strokeWidth={1.75} />
-                                Remove
-                            </button>
-                        )}
-                        
+                    <div>
+                        <h1 className="profile__name">{user.firstName} {user.lastName}</h1>
+                        <p className="profile__email mono">{user.email}</p>
                     </div>
+                </div>
+
+                <div className="profile__photo-actions">
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        accept={IMAGE_ACCEPT}
+                        onChange={handlePick}
+                        hidden
+                    />
+                    <button
+                        type="button"
+                        className="profile__button profile__button--primary"
+                        onClick={() => inputRef.current?.click()}
+                        disabled={busy}
+                    >
+                        <ImageUp size={14} strokeWidth={1.75} />
+                        {user.avatarPath ? 'Change photo' : 'Upload photo'}
+                    </button>
+                    {user.avatarPath && (
+                        <button type="button" className="profile__button" onClick={handleRemove} disabled={busy}>
+                            <Trash2 size={14} strokeWidth={1.75} />
+                            Remove
+                        </button>
+                    )}
                 </div>
 
                 {error && <p className="profile__error" role="alert">{error}</p>}
 
+                <dl className="profile__stats">
+                    <div>
+                        <dt>Templates</dt>
+                        <dd className="mono">{templates ? templates.length : '–'}</dd>
+                    </div>
+                    <div>
+                        <dt>Public</dt>
+                        <dd className="mono">{publicCount ?? '–'}</dd>
+                    </div>
+                    <div>
+                        <dt>Private</dt>
+                        <dd className="mono">{templates ? templates.length - publicCount : '–'}</dd>
+                    </div>
+                </dl>
+
                 <dl className="profile__fields">
-                    <dt>Name</dt>
-                    <dd>{user.firstName} {user.lastName}</dd>
-                    <dt>Email</dt>
-                    <dd className="mono">{user.email}</dd>
                     <dt>Role</dt>
                     <dd>{user.role}</dd>
                 </dl>
-            </section>
+            </aside>
+
+            <MyTemplatesSection templates={templates} setTemplates={setTemplates} error={templatesError} />
 
             {file && (
                 <AvatarCropModal

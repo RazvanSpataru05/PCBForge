@@ -13,7 +13,7 @@ function rotatePoint(x, y, angle) {
     return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 
-export function padsOfPart(placed, footprint) {
+function padsOfPart(placed, footprint) {
     const angle = -placed.rotation * Math.PI / 180;
 
     return footprint.pads.map((pad, index) => {
@@ -182,7 +182,7 @@ function edgesOf(core) {
     return core.map((p, i) => [p, core[(i + 1) % core.length]]);
 }
 
-export function coreDistance(a, b) {
+function coreDistance(a, b) {
     if (a.length >= 3 && b.some((p) => pointInConvex(p, a))) return 0;
     if (b.length >= 3 && a.some((p) => pointInConvex(p, b))) return 0;
 
@@ -219,7 +219,7 @@ function item(node, owner, core, r, layers) {
     return { node, owner, core, r, layers, bounds: boundsOf(core, r) };
 }
 
-export function traceItems(trace) {
+function traceItems(trace) {
     const r = trace.width / 2;
     const node = `trace:${trace.id}`;
     if (trace.points.length === 1) return [item(node, node, [trace.points[0]], r, [trace.layer])];
@@ -235,7 +235,7 @@ export function viaItem(via) {
     return item(node, node, [{ x: via.x, y: via.y }], via.diameter / 2, layerSpan(via.from, via.to));
 }
 
-export function buildCopperItems(padMap, traces, vias) {
+function buildCopperItems(padMap, traces, vias) {
     const items = [];
     for (const [key, pad] of padMap) items.push(item(`pad:${key}`, null, pad.core, pad.r, pad.layers));
     for (const trace of traces) items.push(...traceItems(trace));
@@ -243,7 +243,7 @@ export function buildCopperItems(padMap, traces, vias) {
     return items;
 }
 
-export function buildNets(traces) {
+function buildNets(traces) {
     const parent = new Map();
     const find = (x) => {
         if (!parent.has(x)) parent.set(x, x);

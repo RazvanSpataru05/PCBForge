@@ -877,7 +877,7 @@ const BOARDS = {
     },
 };
 
-export function lookOf(component) {
+function lookOf(component) {
     const fp = component.footprint ?? '';
     const type = component.type ?? '';
     const name = component.name ?? '';
@@ -954,7 +954,7 @@ const PAINTERS = {
     transformer, led5050, plainPads, ufl, smaEdge, antennaChip, wroom, board, shield,
 };
 
-export function artBounds(footprint, look) {
+function artBounds(footprint, look) {
     let minX = -footprint.body.w / 2;
     let maxX = footprint.body.w / 2;
     let minY = -footprint.body.h / 2;

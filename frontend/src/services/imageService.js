@@ -1,5 +1,5 @@
-export const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg'];
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg'];
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg';
 
 export const imageUrl = (path) => (path ? `/api/images/${path}` : null);

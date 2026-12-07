@@ -34,18 +34,5 @@ namespace PCBForge.backend.Controllers
 
             return Ok(result);
         }
-
-        [HttpGet("types")]
-        public async Task<IActionResult> GetTypes()
-        {
-            var types = await _componentRepository.GetTypesAsync();
-
-            return Ok(types.Select(t => new ComponentTypeDto
-            {
-                Id = t.Id,
-                Name = t.Name,
-                ImagePath = t.ImagePath
-            }));
-        }
     }
 }

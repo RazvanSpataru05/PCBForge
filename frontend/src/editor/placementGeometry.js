@@ -1,9 +1,9 @@
 import { getFootprint } from '../services/footprints';
 
-export const COURTYARD_MARGIN = 0.25;
+const COURTYARD_MARGIN = 0.25;
 export const GRID_STEP = 0.5;
 export const ROTATION_STEP = 15;
-export const ROTATION_LIMIT = 90;
+const ROTATION_LIMIT = 90;
 const EPSILON = 1e-6;
 
 export const snapToGrid = (value) => Math.round(value / GRID_STEP) * GRID_STEP;

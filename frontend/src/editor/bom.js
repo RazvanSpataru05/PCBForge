@@ -9,7 +9,7 @@ function designatorNumber(label) {
     return match ? Number(match[1]) : 0;
 }
 
-export function compressDesignators(labels) {
+function compressDesignators(labels) {
     const sorted = [...labels].sort((a, b) => designatorNumber(a) - designatorNumber(b));
     const ranges = [];
     for (const label of sorted) {

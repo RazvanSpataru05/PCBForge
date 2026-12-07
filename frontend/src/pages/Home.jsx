@@ -27,7 +27,7 @@ function Home() {
                         {user ? (
                             <>
                                 <Link to="/editor" className="home__button home__button--primary">Open the editor</Link>
-                                <Link to="/my-templates" className="home__button">My templates</Link>
+                                <Link to="/profile" className="home__button">My templates</Link>
                             </>
                         ) : (
                             <>

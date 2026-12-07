@@ -12,14 +12,10 @@ namespace PCBForge.backend.Data
         public DbSet<Component> Components { get; set; }
         public DbSet<Template> Templates { get; set; }
         public DbSet<TemplatePrice> TemplatePrices { get; set; }
-        public DbSet<BomItem> BomItems { get; set; }
         public DbSet<Purchase> Purchases { get; set; }
         public DbSet<TemplateVersion> TemplateVersions { get; set; }
 
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
-        {
-
-        }
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -67,10 +63,6 @@ namespace PCBForge.backend.Data
                 .HasIndex(v => new { v.TemplateId, v.Name })
                 .IsUnique();
 
-            modelBuilder.Entity<BomItem>()
-                .HasIndex(t => new { t.TemplateId, t.ComponentId })
-                .IsUnique();
-
             modelBuilder.Entity<ComponentPrice>()
                 .HasIndex(cp => new { cp.ComponentId, cp.ValidFrom })
                 .IsUnique();
@@ -90,9 +82,6 @@ namespace PCBForge.backend.Data
             modelBuilder.Entity<Role>()
                 .HasIndex(r => new { r.Name })
                 .IsUnique();
-
-            modelBuilder.Entity<BomItem>()
-                .ToTable(t => t.HasCheckConstraint("ck_bom_items_quantity", "quantity > 0"));
 
             modelBuilder.Entity<ComponentPrice>()
                 .ToTable(t => t.HasCheckConstraint("ck_component_prices_price", "price >= 0"));

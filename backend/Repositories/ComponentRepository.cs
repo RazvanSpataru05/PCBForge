@@ -21,16 +21,6 @@ namespace PCBForge.backend.Repositories
                 .ToListAsync();
         }
 
-        public async Task<List<ComponentType>> GetTypesAsync()
-        {
-            return await _context.ComponentTypes.ToListAsync();
-        }
-
-        public async Task<Component?> GetByIdAsync(int id)
-        {
-            return await _context.Components.FirstOrDefaultAsync(c => c.Id == id);
-        }
-
         public async Task<List<int>> GetExistingIdsAsync(IEnumerable<int> ids, CancellationToken ct = default)
         {
             var idList = ids.ToList();

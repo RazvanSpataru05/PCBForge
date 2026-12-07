@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { imageUrl } from '../services/imageService';
 import './TemplateCard.css';
 
 export default function TemplateCard({ template, onEdit, onToggleVisibility, visibilityBusy }) {
     const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic } = template;
-    const [editingTemplate, setEditingTemplate] = useState(null);
 
     return (
         <Link to={`/editor/${id}`} className="template-card">

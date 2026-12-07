@@ -1,6 +1,4 @@
-﻿export const PX_PER_MM = 10;
-
-const r = (v) => Math.round(v * 1000) / 1000;
+﻿const r = (v) => Math.round(v * 1000) / 1000;
 const rect = (x, y, w, h) => ({ x: r(x), y: r(y), w, h, shape: "rect" });
 const hole = (x, y, d, drill) => ({ x: r(x), y: r(y), w: d, h: d, shape: "circle", drill });
 
@@ -137,7 +135,7 @@ const sot23 = (perSide, pitch) => ({
     ],
 });
 
-export const FOOTPRINTS = {
+const FOOTPRINTS = {
 
     "0402": twoPad(1.0, 0.5, 0.5, 0.6, 1.0),
     "0603": twoPad(1.6, 0.8, 0.8, 0.95, 1.6),

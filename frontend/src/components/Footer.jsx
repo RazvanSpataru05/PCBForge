@@ -24,7 +24,6 @@ export default function Footer() {
                         <h2>Build</h2>
                         <ul>
                             <li><Link to="/editor">Editor</Link></li>
-                            {user && <li><Link to="/my-templates">My templates</Link></li>}
                         </ul>
                     </div>
                     <div>

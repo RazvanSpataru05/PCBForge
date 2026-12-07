@@ -36,7 +36,7 @@ function Navbar() {
 
             {user && (
                 <div className="navbar__links">
-                    <NavLink to="/my-templates" className="navbar__link">My templates</NavLink>
+                    <NavLink to="/profile" className="navbar__link">Profile</NavLink>
                     <NavLink to="/editor" end className="navbar__link">Editor</NavLink>
                 </div>
             )}
@@ -59,9 +59,6 @@ function Navbar() {
                             <ul className="navbar__dropdown">
                                 <li><Link to="/profile"
                                     onClick={() => setOpen(false)}>Profile</Link></li>
-
-                                <li><Link to="/my-templates"
-                                    onClick={() => setOpen(false)}>My templates</Link></li>
 
                                 <li><Link to="/editor"
                                     onClick={() => setOpen(false)}>New template</Link></li>

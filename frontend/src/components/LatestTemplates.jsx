@@ -65,7 +65,7 @@ export default function LatestTemplates({ templates, error, onRetry, loggedIn })
             <div className="latest__state">
                 <p>No public templates yet.</p>
                 {loggedIn ? (
-                    <Link to="/my-templates" className="latest__retry">Publish one from My templates</Link>
+                    <Link to="/profile" className="latest__retry">Publish one from your profile</Link>
                 ) : (
                     <Link to="/register" className="latest__retry">Create an account to publish yours</Link>
                 )}

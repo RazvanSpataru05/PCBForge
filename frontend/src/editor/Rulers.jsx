@@ -2,8 +2,6 @@ import { useEffect, useImperativeHandle, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { DIMENSION_OFFSET } from './BoardScene';
 
-export const RULER_SIZE = 22;
-
 const STEPS = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500];
 const MIN_LABEL_GAP_PX = 56;
 const BG = '#262626';

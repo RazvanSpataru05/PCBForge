@@ -21,7 +21,7 @@ import { pathLength } from '../editor/routingGeometry';
 
 const formatMm = (value) => `${Number(value).toFixed(2)} mm`;
 
-export function ChipGroup({ label, options, value, onChange }) {
+function ChipGroup({ label, options, value, onChange }) {
     return (
         <div className="chip-field">
             {label && <span className="chip-field__label">{label}</span>}
@@ -48,21 +48,6 @@ export function ChipGroup({ label, options, value, onChange }) {
 
 function Swatch({ color }) {
     return <span className="swatch" style={{ background: color }} aria-hidden="true" />;
-}
-
-function Hints({ items }) {
-    return (
-        <ul className="hints">
-            {items.map(([keys, text]) => (
-                <li key={text}>
-                    <span className="hints__keys">
-                        {keys.map((k) => <kbd key={k}>{k}</kbd>)}
-                    </span>
-                    <span>{text}</span>
-                </li>
-            ))}
-        </ul>
-    );
 }
 
 function ProblemNote({ children }) {
@@ -144,7 +129,6 @@ function TextContentInput({ value, onCommit }) {
 
 export function ToolSettings({ tool, settings, onChange, activeLayer, layerCount }) {
     const layer = layerById(activeLayer);
-    const layerKeys = `1–${copperLayers(layerCount).length}`;
 
     if (tool === 'traces') {
         return (

@@ -1093,30 +1093,6 @@
     color: var(--ink-faint);
 }
 
-.hints {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 2px 0 0;
-    padding: 12px 0 0;
-    border-top: 1px solid var(--c-line);
-    list-style: none;
-    font-size: 12px;
-    color: var(--ink-muted);
-}
-
-.hints li {
-    display: grid;
-    grid-template-columns: 92px 1fr;
-    align-items: center;
-    gap: 8px;
-}
-
-.hints__keys {
-    display: flex;
-    gap: 3px;
-}
-
 .layers {
     flex: none;
     display: flex;

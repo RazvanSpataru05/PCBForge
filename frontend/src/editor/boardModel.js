@@ -1,8 +1,8 @@
 import { DEFAULT_LAYER_COUNT } from './layers';
 
-export const BOARD_MIN_MM = 10;
-export const BOARD_MAX_MM = 500;
-export const BOARD_STEP_MM = 0.5;
+const BOARD_MIN_MM = 10;
+const BOARD_MAX_MM = 500;
+const BOARD_STEP_MM = 0.5;
 
 export const BOARD_PRESETS = [
     { label: '50×50', width: 50, height: 50 },

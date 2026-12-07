@@ -40,7 +40,7 @@ export const DEFAULT_TEXT_SIZE = 1;
 export const TEXT_MIN_SIZE = 0.5;
 export const TEXT_MAX_SIZE = 10;
 export const TEXT_MAX_LENGTH = 64;
-export const TEXT_CHAR_RATIO = 0.6;
+const TEXT_CHAR_RATIO = 0.6;
 
 const ORDER = LAYERS.map((l) => l.id);
 
