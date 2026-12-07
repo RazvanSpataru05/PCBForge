@@ -8,5 +8,6 @@ namespace PCBForge.backend.Repositories
         public Task<List<ComponentType>> GetTypesAsync();
         public Task<Component?> GetByIdAsync(int id);
         public Task<List<int>> GetExistingIdsAsync(IEnumerable<int> ids, CancellationToken ct = default);
+        public Task<Dictionary<int, decimal>> GetCurrentPricesAsync();
     }
 }

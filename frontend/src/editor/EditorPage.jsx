@@ -40,8 +40,9 @@ import PropertiesPanel from '../components/PropertiesPanel';
 import VersionsPanel from '../components/VersionsPanel';
 import LayersPanel from '../components/LayersPanel';
 import LayerReduceModal from '../components/LayerReduceModal';
+import BomReceipt from '../components/BomReceipt';
 import ToolRail from './ToolRail';
-import { Check, TriangleAlert } from 'lucide-react';
+import { Check, ReceiptEuro, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
 
 const NUDGE_KEYS = {
@@ -75,6 +76,7 @@ function EditorPage() {
 
     const [board, setBoard] = useState(createEmptyBoard());
     const [components, setComponents] = useState([]);
+    const [bomOpen, setBomOpen] = useState(false);
     const [placedComponents, setPlacedComponents] = useState([]);
     const [traces, setTraces] = useState([]);
     const [vias, setVias] = useState([]);
@@ -189,12 +191,16 @@ function EditorPage() {
         if (id) {
             setSelectedComponent(null);
             setSelectedItem(null);
+            setBomOpen(false);
         }
     };
 
     const handleSelectItem = (kind, id) => {
         setSelectedItem(kind ? { kind, id } : null);
-        if (kind) setSelectedComponentId(null);
+        if (kind) {
+            setSelectedComponentId(null);
+            setBomOpen(false);
+        }
     };
 
     const handleSelectFromLibrary = (component) => {
@@ -579,6 +585,16 @@ function EditorPage() {
 
                 <button
                     type="button"
+                    className="editor__bom-toggle"
+                    aria-pressed={bomOpen}
+                    onClick={() => setBomOpen((open) => !open)}
+                >
+                    <ReceiptEuro size={14} strokeWidth={1.75} />
+                    BOM
+                </button>
+
+                <button
+                    type="button"
                     className="editor__save"
                     onClick={handleSaveClick}
                     disabled={saving || hasProblems || (!!templateId && !dirty)}
@@ -630,6 +646,18 @@ function EditorPage() {
                         onExitTool={() => setActiveTool(null)}
                     />
                 </div>
+
+                {bomOpen && (
+                    <BomReceipt
+                        title={currentVersion ? currentVersion.name : 'New board'}
+                        board={board}
+                        layerCount={layerCount}
+                        placedComponents={placedComponents}
+                        componentsById={catalogById}
+                        dirty={dirty}
+                        onClose={() => setBomOpen(false)}
+                    />
+                )}
 
                 <div className="editor__sidebar">
                     <PropertiesPanel

@@ -2,11 +2,17 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import BoardIllustration from '../components/BoardIllustration';
-import TemplateCarousel from '../components/TemplateCarousel';
+import LatestTemplates from '../components/LatestTemplates';
+import TemplateSlideshow from '../components/TemplateSlideshow';
+import useLatestTemplates from '../components/useLatestTemplates';
 import './Home.css';
+
+const LATEST_COUNT = 24;
+const SLIDESHOW_COUNT = 5;
 
 function Home() {
     const { user } = useAuth();
+    const { templates, error, retry } = useLatestTemplates(LATEST_COUNT);
 
     return (
         <div className="home">
@@ -48,7 +54,11 @@ function Home() {
                 </figure>
             </section>
 
-            <TemplateCarousel loggedIn={!!user} />
+            {templates && templates.length > 0 && (
+                <TemplateSlideshow templates={templates.slice(0, SLIDESHOW_COUNT)} />
+            )}
+
+            <LatestTemplates templates={templates} error={error} onRetry={retry} loggedIn={!!user} />
         </div>
     );
 }

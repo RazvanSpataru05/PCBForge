@@ -8,5 +8,6 @@
         public int TypeId { get; init; }
         public string Type{ get; init; } = null!;
         public string? ImagePath { get; init; }
+        public decimal? Price { get; init; }
     }
 }

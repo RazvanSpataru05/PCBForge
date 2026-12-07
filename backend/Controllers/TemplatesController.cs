@@ -119,7 +119,9 @@ namespace PCBForge.backend.Controllers
         [HttpGet("latest")]
         public async Task<IActionResult> GetLatest([FromQuery] int count = 12)
         {
-            var list = await _getTemplateService.GetLatestPublicAsync(count);
+            int? userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+            var list = await _getTemplateService.GetLatestPublicAsync(count, userId);
+
             return Ok(list);
         }
 

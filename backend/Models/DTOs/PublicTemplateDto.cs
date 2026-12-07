@@ -8,5 +8,6 @@
         public string? PreviewImagePath { get; init; }
         public string AuthorName { get; init; } = null!;
         public DateTime CreatedAt { get; init; }
+        public bool CanOpen { get; init; }
     }
 }

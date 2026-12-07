@@ -368,3 +368,5 @@ NOTE_TEHNICE.md
 # Uploaded images (template previews, avatars)
 App_Data/
 .claude/
+# Local demo account passwords
+backend/Data/Seed/*.local.txt

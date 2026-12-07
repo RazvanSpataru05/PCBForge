@@ -18,6 +18,8 @@ Fișiere implicate:
 | `../components/PartArt.jsx` | Pune desenul ca textură pe placă; eticheta designatorului (`SilkLabel`) |
 | `designators.js` | Numerotarea automată a pieselor (R1, C1, U1…) |
 | `useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
+| `bom.js` | Calculul BOM-ului: piese grupate, cantități, designatori, totaluri |
+| `../components/BomReceipt.jsx` | Panoul „Bill of materials”, desenat ca un bon |
 | `layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
 | `routingGeometry.js` | Pad-urile pe placă, rutarea la 45°, rețelele (net-uri), distanțele și verificarea regulilor |
 | `routingStyle.js` | Culoarea și înălțimea (z) fiecărui strat, geometria unui traseu |
@@ -264,7 +266,24 @@ Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă real
 
 **Designatorii** nu se salvează. Se calculează la fiecare desenare, în ordinea plasării, cu prefixul tipului: R (rezistor), C, L, U (IC, senzor, optocuplor), D, Q, Y (cristal), J (conector, header, USB), LED, K (releu), SW, A (placă de dezvoltare), M (modul) și X pentru tipuri necunoscute. Ștergerea unei piese renumerotează restul.
 
-## 16. Limitări cunoscute
+## 16. BOM (lista de materiale)
+
+**Ce arată.** Butonul **BOM** din bara editorului deschide un panou cu un bon: fiecare componentă de pe placă, cantitatea, prețul pe bucată, totalul pe rând și totalul general, în EUR.
+
+Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via sau un text, ca să rămână vizibile proprietățile elementului selectat.
+
+**De unde vin datele.** BOM-ul se calculează în browser (`buildBom` din `bom.js`), din piesele aflate în acel moment în editor, deci include și modificările nesalvate. Prețul pe bucată vine de la `/api/components`, câmpul `price`: prețul cu cea mai recentă dată `valid_from` care nu e în viitor. Tabela `bom_items` nu e folosită.
+
+**Calculul.**
+- Piesele se grupează după componentă: 3 LED-uri identice fac un singur rând, `3 × 0.05 = 0.15`.
+- Sumele se calculează în cenți (numere întregi), ca să nu apară erori de rotunjire.
+- Designatorii vin din aceeași funcție ca etichetele de pe placă (`assignDesignators`). Numerele consecutive se comprimă: `R1, R2, R4, R5, R6` devine `R1, R2, R4–R6`.
+- Rândurile sunt ordonate după prefix (A, C, D, J, LED, Q, R, U…), apoi după nume.
+- O componentă fără preț apare cu `n/a` și nu intră în total; bonul spune câte astfel de rânduri există.
+
+**Cine îl vede.** Oricine are șablonul deschis în editor. Un șablon salvat se încarcă prin endpoint-ul de versiuni, care acceptă doar autorul și utilizatorii care l-au cumpărat (`GetReadableTemplateAsync` din `TemplateVersionService`). Cine nu a cumpărat șablonul nu îl poate deschide, deci nu îi vede nici BOM-ul.
+
+## 17. Limitări cunoscute
 
 - Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.

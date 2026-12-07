@@ -77,7 +77,7 @@ namespace PCBForge.backend.Repositories
                             && (excludeId == null || t.Id != excludeId));
         }
 
-        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count)
+        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count, int? userId)
         {
             return await _context.Templates
                 .AsNoTracking()
@@ -91,7 +91,9 @@ namespace PCBForge.backend.Repositories
                     Description = t.Description,
                     PreviewImagePath = t.PreviewImagePath,
                     AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
-                    CreatedAt = t.CreatedAt
+                    CreatedAt = t.CreatedAt,
+                    CanOpen = userId != null && (t.OwnerId == userId
+                        || _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded"))
                 })
                 .ToListAsync();
         }

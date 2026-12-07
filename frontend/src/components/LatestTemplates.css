@@ -1,83 +1,35 @@
-.carousel {
+.latest {
     display: flex;
     flex-direction: column;
     gap: 16px;
 }
 
-.carousel__header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.carousel__title {
+.latest__title {
     margin: 0;
     font-size: 18px;
     color: var(--c-ink);
 }
 
-.carousel__subtitle {
+.latest__subtitle {
     margin: 4px 0 0;
     font-size: 13px;
     color: var(--ink-muted);
 }
 
-.carousel__controls {
-    display: flex;
-    gap: 6px;
-    flex: none;
-}
-
-.carousel__button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 1px solid var(--c-line);
-    border-radius: var(--radius-ui);
-    background: var(--c-surface);
-    color: var(--c-ink);
-    cursor: pointer;
-    transition: border-color var(--ease), color var(--ease);
-}
-
-.carousel__button:hover:not(:disabled) {
-    border-color: var(--c-signal);
-    color: var(--c-signal);
-}
-
-.carousel__button:disabled {
-    opacity: 0.35;
-    cursor: default;
-}
-
-.carousel__track {
+.latest__grid {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: clamp(232px, 27%, 300px);
-    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
     margin: 0;
-    padding: 0 0 8px;
+    padding: 0;
     list-style: none;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-    scrollbar-color: var(--c-line) transparent;
 }
 
-.carousel__track:focus-visible {
-    outline-offset: 4px;
-}
-
-.carousel__item {
-    scroll-snap-align: start;
+.latest__grid > li {
     min-width: 0;
 }
 
-.carousel-card {
+.latest-card {
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -87,18 +39,18 @@
     overflow: hidden;
 }
 
-.carousel-card--loading {
-    min-height: 280px;
+.latest-card--loading {
+    min-height: 300px;
     background: linear-gradient(
         100deg,
         var(--c-surface) 40%,
         color-mix(in srgb, var(--c-line) 70%, var(--c-surface)) 50%,
         var(--c-surface) 60%
     ) 0 0 / 300% 100%;
-    animation: carousel-shimmer 1.4s linear infinite;
+    animation: latest-shimmer 1.4s linear infinite;
 }
 
-.carousel-card__image {
+.latest-card__image {
     display: block;
     width: 100%;
     aspect-ratio: 3 / 2;
@@ -107,7 +59,7 @@
     border-bottom: 1px solid var(--c-line);
 }
 
-.carousel-card__image--empty {
+.latest-card__image--empty {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -117,34 +69,35 @@
     font-size: 12px;
 }
 
-.carousel-card__body {
+.latest-card__body {
     flex: 1;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 12px;
+    padding: 14px;
 }
 
-.carousel-card__name {
+.latest-card__name {
     margin: 0;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--c-ink);
     overflow-wrap: anywhere;
 }
 
-.carousel-card__description {
+.latest-card__description {
     margin: 0;
-    font-size: 12.5px;
+    font-size: 13px;
+    line-height: 1.5;
     color: var(--ink-muted);
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-.carousel-card__meta {
+.latest-card__meta {
     margin: auto 0 0;
-    padding-top: 6px;
+    padding-top: 8px;
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -152,7 +105,7 @@
     color: var(--ink-faint);
 }
 
-.carousel__state {
+.latest__state {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -164,11 +117,11 @@
     font-size: 13px;
 }
 
-.carousel__state p {
+.latest__state p {
     margin: 0;
 }
 
-.carousel__retry {
+.latest__retry {
     padding: 0;
     border: none;
     background: none;
@@ -179,24 +132,42 @@
     cursor: pointer;
 }
 
-@keyframes carousel-shimmer {
+@keyframes latest-shimmer {
     to {
         background-position: -100% 0;
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .carousel-card--loading {
-        animation: none;
-    }
-
-    .carousel__track {
-        scroll-behavior: auto;
+@media (max-width: 900px) {
+    .latest__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 560px) {
-    .carousel__track {
-        grid-auto-columns: 78%;
+    .latest__grid {
+        grid-template-columns: 1fr;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .latest-card--loading {
+        animation: none;
+    }
+}
+
+.latest-card__link {
+    display: block;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 8px;
+}
+
+.latest-card--open {
+    transition: border-color 150ms ease-out;
+}
+
+.latest-card__link:hover .latest-card--open {
+    border-color: var(--c-signal);
 }

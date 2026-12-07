@@ -40,5 +40,18 @@ namespace PCBForge.backend.Repositories
                 .Select(c => c.Id)
                 .ToListAsync(ct);
         }
+
+        public async Task<Dictionary<int, decimal>> GetCurrentPricesAsync()
+        {
+            var now = DateTime.UtcNow;
+
+            return await _context.ComponentPrices
+                .Where(p => p.ValidFrom <= now
+                        && !_context.ComponentPrices.Any(newer => newer.ComponentId == p.ComponentId
+                            && newer.ValidFrom <= now
+                            && newer.ValidFrom > p.ValidFrom))
+                .AsNoTracking()
+                .ToDictionaryAsync(p => p.ComponentId, p => p.Price);
+        }
     }
 }

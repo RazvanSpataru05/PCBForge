@@ -51,9 +51,9 @@ namespace PCBForge.backend.Services
             return await _templateRepository.GetByOwnerIdAsync(ownerId);
         }
 
-        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count)
+        public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count, int? userId)
         {
-            return await _templateRepository.GetLatestPublicAsync(Math.Clamp(count, 1, MaxLatestCount));
+            return await _templateRepository.GetLatestPublicAsync(Math.Clamp(count, 1, MaxLatestCount), userId);
         }
     }
 }
