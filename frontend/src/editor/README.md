@@ -204,6 +204,8 @@ Serverul verifică formatul, nu geometria: straturile există pe placă, via-ul 
 
 După fiecare salvare a **ultimei** versiuni (creare, versiune nouă sau suprascrierea ultimei), editorul face o captură a plăcii și o trimite la `PUT /api/templates/{id}/preview`.
 
+Ștergerea ultimei versiuni reface și ea preview-ul. După ștergere, editorul deschide versiunea care a devenit ultima și așteaptă câteva cadre (`requestAnimationFrame`) ca scena să fie desenată și `captureRef` să fie setat. Abia apoi face captura și o trimite, prin efectul care urmărește `previewAfterDelete` în `EditorPage.jsx`. Efectul pornește doar după ce lista de versiuni nu mai conține versiunea ștearsă, ca să nu captureze placa veche dintr-o randare intermediară. Dacă ștergi ultima versiune în timp ce te uiți la alta, fereastra de confirmare spune că editorul se va muta pe versiunea anterioară.
+
 Captura nu e o poză a ecranului. `PreviewCapture.jsx` randează din nou scena cu o cameră ortografică proprie, centrată pe placă, cu 2 mm de margine, într-un `WebGLRenderTarget` din memorie. Așa imaginea nu depinde de zoom-ul, panoramarea sau mărimea ferestrei. Rezoluția e fixă: 10 px pe mm, cel mult 1200 px pe latura mare. Pixelii citiți din GPU vin de jos în sus, deci rândurile se inversează înainte de a construi PNG-ul.
 
 Rezoluția fixă contează pentru blur. Serverul aplică un blur gaussian cu σ = 12 px, care la 10 px/mm înseamnă aproximativ 1,2 mm pe placă, indiferent de mărimea ei. La această valoare se mai văd conturul plăcii, culorile și pozițiile pieselor mari, dar nu pinii, pad-urile, traseele sau textul. Cine se uită la preview nu poate copia placa.
@@ -290,4 +292,3 @@ Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via 
 - Rețelele sunt deduse doar din legăturile desenate. Fără o schemă electrică, editorul nu poate ști că două pad-uri *ar trebui* legate; poate doar să împiedice legăturile accidentale (scurtcircuite).
 - Clearance-ul față de marginea plăcii e 0: cuprul poate atinge conturul. Fabricile cer de obicei 0.3 mm.
 - Pe plăcile reale de 4 straturi, Inner 1 și Inner 2 sunt de obicei planuri întregi de cupru (masă și alimentare), nu trasee. Editorul nu are încă planuri de cupru, așa că straturile interioare sunt folosite ca straturi obișnuite de rutare.
-- Preview-ul nu se reface când ștergi ultima versiune. Rămâne cel al versiunii șterse până la următoarea salvare.

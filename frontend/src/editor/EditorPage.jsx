@@ -104,6 +104,7 @@ function EditorPage() {
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
     const captureRef = useRef(null);
+    const [previewAfterDelete, setPreviewAfterDelete] = useState(null);
     const libraryRef = useRef(null);
     const [layerRemoval, setLayerRemoval] = useState(null);
 
@@ -444,12 +445,12 @@ function EditorPage() {
         texts,
     });
 
-    const refreshPreview = async (id) => {
+    const refreshPreview = async (id, action = 'Saved') => {
         try {
             const blob = await captureRef.current?.();
             if (blob) await uploadTemplatePreview(id, blob);
         } catch (err) {
-            setSaveError(`Saved, but the preview was not updated: ${err.message}`);
+            setSaveError(`${action}, but the preview was not updated: ${err.message}`);
         }
     };
 
@@ -520,15 +521,21 @@ function EditorPage() {
 
     const handleDeleteVersion = async (version) => {
         const isCurrent = version.id === currentVersion?.id;
-        const warning = isCurrent && dirty ? ' Your unsaved changes will be lost too.' : '';
-        if (!window.confirm(`Delete ${version.name}? This cannot be undone.${warning}`)) return;
+        const isLatest = version.versionNumber === nextVersionNumber - 1;
+        const reopens = isCurrent || isLatest;
+        const notes = [
+            isLatest && !isCurrent && ' The editor will open the version before it to update the template preview.',
+            reopens && dirty && ' Your unsaved changes will be lost too.',
+        ].filter(Boolean).join('');
+        if (!window.confirm(`Delete ${version.name}? This cannot be undone.${notes}`)) return;
 
         setSaving(true);
         setSaveError(null);
         try {
             await deleteVersion(templateId, version.id);
-            if (isCurrent) {
+            if (reopens) {
                 setDirty(false);
+                setPreviewAfterDelete(isLatest ? version.id : null);
                 setSearchParams({});
                 setReloadKey((k) => k + 1);
             } else {
@@ -540,6 +547,27 @@ function EditorPage() {
             setSaving(false);
         }
     };
+
+    useEffect(() => {
+        if (previewAfterDelete === null || loading || !currentVersion) return undefined;
+        if (versions.some((v) => v.id === previewAfterDelete)) return undefined;
+        if (currentVersion.versionNumber !== nextVersionNumber - 1) return undefined;
+        let cancelled = false;
+        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+        (async () => {
+            for (let i = 0; i < 30 && !captureRef.current; i++) await nextFrame();
+            await nextFrame();
+            await nextFrame();
+            if (cancelled) return;
+            setPreviewAfterDelete(null);
+            await refreshPreview(templateId, 'Deleted');
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [previewAfterDelete, loading, currentVersion, versions, nextVersionNumber, templateId]);
 
     if (loading) return <div className="editor__state">Loading template…</div>;
     if (loadError) return <div className="editor__state editor__state--error">{loadError}</div>;

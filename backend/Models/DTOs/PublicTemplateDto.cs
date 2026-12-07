@@ -9,5 +9,6 @@
         public string AuthorName { get; init; } = null!;
         public DateTime CreatedAt { get; init; }
         public bool CanOpen { get; init; }
+        public int VersionCount { get; init; }
     }
 }

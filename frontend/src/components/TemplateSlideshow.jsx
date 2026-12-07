@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
+import { versionLabel } from '../services/versionLabel';
 import './TemplateSlideshow.css';
 
 const ADVANCE_MS = 5000;
@@ -12,7 +13,7 @@ function prefersReducedMotion() {
 }
 
 function Slide({ template, index, total, active }) {
-    const { id, name, description, previewImagePath, authorName, createdAt, canOpen } = template;
+    const { id, name, description, previewImagePath, authorName, createdAt, canOpen, versionCount } = template;
 
     const body = (
         <>
@@ -37,6 +38,7 @@ function Slide({ template, index, total, active }) {
                 {description && <p className="slideshow__description">{description}</p>}
                 <p className="slideshow__meta">
                     <span>by {authorName}</span>
+                    {versionCount > 0 && <span>{versionLabel(versionCount)}</span>}
                     <time className="mono" dateTime={createdAt}>{createdAt.slice(0, 10)}</time>
                 </p>
                 <span className="slideshow__action">

@@ -19,5 +19,6 @@ namespace PCBForge.backend.Models.DTOs
         [Required]
         public DateTime UpdatedAt { get; init; }
         public bool IsPublic { get; init; }
+        public int VersionCount { get; init; }
     }
 }

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
+import { versionLabel } from '../services/versionLabel';
 import './LatestTemplates.css';
 
 function LatestCard({ template }) {
-    const { id, name, description, previewImagePath, authorName, createdAt, canOpen } = template;
+    const { id, name, description, previewImagePath, authorName, createdAt, canOpen, versionCount } = template;
     const card = (
         <article className={canOpen ? 'latest-card latest-card--open' : 'latest-card'}>
             {previewImagePath ? (
@@ -25,6 +26,7 @@ function LatestCard({ template }) {
                 {description && <p className="latest-card__description">{description}</p>}
                 <p className="latest-card__meta">
                     <span>by {authorName}</span>
+                    {versionCount > 0 && <span>{versionLabel(versionCount)}</span>}
                     <time className="mono" dateTime={createdAt}>{createdAt.slice(0, 10)}</time>
                 </p>
             </div>

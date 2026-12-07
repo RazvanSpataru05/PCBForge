@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { imageUrl } from '../services/imageService';
+import { versionLabel } from '../services/versionLabel';
 import './TemplateCard.css';
 
 export default function TemplateCard({ template, onEdit, onToggleVisibility, visibilityBusy }) {
-    const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic } = template;
+    const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic, versionCount } = template;
 
     return (
         <Link to={`/editor/${id}`} className="template-card">
@@ -33,6 +34,7 @@ export default function TemplateCard({ template, onEdit, onToggleVisibility, vis
             <div className="template-card__bottom">
                 <div className="template-card__date">Created: {createdAt.slice(0, 10)}</div>
                 <div className="template-card__date">Updated: {updatedAt.slice(0, 10)}</div>
+                {versionCount > 0 && <div className="template-card__date">{versionLabel(versionCount)}</div>}
                 <button
                     type="button"
                     role="switch"

@@ -45,6 +45,7 @@ namespace PCBForge.backend.Repositories
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
                     IsPublic = t.IsPublic,
+                    VersionCount = t.Versions.Count
                 })
                 .ToListAsync();
         }
@@ -93,7 +94,8 @@ namespace PCBForge.backend.Repositories
                     AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
                     CreatedAt = t.CreatedAt,
                     CanOpen = userId != null && (t.OwnerId == userId
-                        || _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded"))
+                        || _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded")),
+                    VersionCount = t.Versions.Count
                 })
                 .ToListAsync();
         }
