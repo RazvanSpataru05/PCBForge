@@ -59,3 +59,6 @@ export const updateVersion = (templateId, versionId, dto) =>
 
 export const deleteVersion = (templateId, versionId) =>
     send(`/api/templates/${templateId}/versions/${versionId}`, { method: 'DELETE' });
+
+export const deleteTemplate = (id) =>
+    send(`/api/templates/${id}`, { method: 'DELETE' });

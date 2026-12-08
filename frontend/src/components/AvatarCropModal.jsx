@@ -79,7 +79,6 @@ export default function AvatarCropModal({ file, saving, error, onCancel, onSave 
         <div className="modal-backdrop">
             <form className="modal crop-modal" onSubmit={handleSubmit}>
                 <h3>Profile photo</h3>
-                <p>Drag to position, zoom to fit. The circle is what others will see.</p>
 
                 <div
                     className="crop-stage"
@@ -120,12 +119,6 @@ export default function AvatarCropModal({ file, saving, error, onCancel, onSave 
                     />
                     <ZoomIn size={14} strokeWidth={1.75} aria-hidden="true" />
                 </div>
-
-                {natural && (
-                    <span className="modal__hint mono">
-                        {natural.w} × {natural.h} px · saved as 256 × 256
-                    </span>
-                )}
 
                 {error && <div className="modal__error">{error}</div>}
 

@@ -17,13 +17,6 @@
     overflow-wrap: anywhere;
 }
 
-.profile__email {
-    margin: 4px 0 0;
-    font-size: 12px;
-    color: var(--ink-faint);
-    overflow-wrap: anywhere;
-}
-
 .profile__state {
     padding: 32px 16px;
     text-align: center;
@@ -57,6 +50,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 8px;
 }
 
@@ -135,26 +129,6 @@
     font-size: 20px;
     color: var(--c-ink);
     font-variant-numeric: tabular-nums;
-}
-
-.profile__fields {
-    display: grid;
-    grid-template-columns: 80px 1fr;
-    gap: 10px 16px;
-    margin: 0;
-    padding-top: 16px;
-    border-top: 1px solid var(--c-line);
-    font-size: 13px;
-}
-
-.profile__fields dt {
-    color: var(--ink-faint);
-}
-
-.profile__fields dd {
-    margin: 0;
-    color: var(--c-ink);
-    overflow-wrap: anywhere;
 }
 
 @media (max-width: 900px) {

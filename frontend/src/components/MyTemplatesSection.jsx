@@ -10,20 +10,28 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
     const [editingTemplate, setEditingTemplate] = useState(null);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState(null);
-    const [visibilityBusyId, setVisibilityBusyId] = useState(null);
-    const [visibilityError, setVisibilityError] = useState(null);
+
+    const patchTemplate = (id, changes) =>
+        setTemplates((prev) => prev.map((t) => (t.id === id ? { ...t, ...changes } : t)));
 
     const handleEdit = (template) => {
         setSaveError(null);
         setEditingTemplate(template);
     };
 
-    const handleSaveDetails = async (name, description) => {
+    const handleSave = async ({ name, description, isPublic }) => {
+        const template = editingTemplate;
         setSaving(true);
         setSaveError(null);
         try {
-            await updateTemplateDetails(editingTemplate.id, { name, description });
-            setTemplates((prev) => prev.map((t) => (t.id === editingTemplate.id ? { ...t, name, description } : t)));
+            if (name !== template.name || description !== (template.description ?? '')) {
+                await updateTemplateDetails(template.id, { name, description });
+                patchTemplate(template.id, { name, description });
+            }
+            if (isPublic !== !!template.isPublic) {
+                await setTemplateVisibility(template.id, isPublic);
+                patchTemplate(template.id, { isPublic });
+            }
             setEditingTemplate(null);
         } catch (err) {
             setSaveError(err.message);
@@ -32,19 +40,12 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
         }
     };
 
-    const handleToggleVisibility = async (template) => {
-        const next = !template.isPublic;
-        setVisibilityBusyId(template.id);
-        setVisibilityError(null);
-        try {
-            await setTemplateVisibility(template.id, next);
-            setTemplates((prev) => prev.map((t) => (t.id === template.id ? { ...t, isPublic: next } : t)));
-        } catch (err) {
-            setVisibilityError(`Couldn’t change “${template.name}”: ${err.message}`);
-        } finally {
-            setVisibilityBusyId(null);
-        }
+    const handleDeleted = (id) => {
+        setTemplates((prev) => prev.filter((t) => t.id !== id));
+        setEditingTemplate(null);
     };
+
+    const handleVersionsChanged = (count) => patchTemplate(editingTemplate.id, { versionCount: count });
 
     let content;
     if (error) {
@@ -65,13 +66,7 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
         content = (
             <div className="my-templates__grid">
                 {templates.map((t) => (
-                    <TemplateCard
-                        key={t.id}
-                        template={t}
-                        onEdit={handleEdit}
-                        onToggleVisibility={handleToggleVisibility}
-                        visibilityBusy={visibilityBusyId === t.id}
-                    />
+                    <TemplateCard key={t.id} template={t} onEdit={handleEdit} />
                 ))}
             </div>
         );
@@ -89,15 +84,15 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
                 )}
             </header>
 
-            {visibilityError && <p className="my-templates__status" role="alert">{visibilityError}</p>}
-
             {content}
 
             {editingTemplate && (
                 <EditTemplateModal
                     template={editingTemplate}
                     onClose={() => setEditingTemplate(null)}
-                    onSave={handleSaveDetails}
+                    onSave={handleSave}
+                    onDeleted={handleDeleted}
+                    onVersionsChanged={handleVersionsChanged}
                     error={saveError}
                     saving={saving}
                 />

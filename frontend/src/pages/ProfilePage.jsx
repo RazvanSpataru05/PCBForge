@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { ImageUp, Trash2 } from 'lucide-react';
+import { ImageUp } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import AvatarCropModal from '../components/AvatarCropModal';
 import MyTemplatesSection from '../components/MyTemplatesSection';
 import useMyTemplates from '../components/useMyTemplates';
-import { IMAGE_ACCEPT, removeAvatar, uploadAvatar, validateImageFile } from '../services/imageService';
+import { IMAGE_ACCEPT, uploadAvatar, validateImageFile } from '../services/imageService';
 import './ProfilePage.css';
 
 export default function ProfilePage() {
@@ -47,20 +47,6 @@ export default function ProfilePage() {
         }
     };
 
-    const handleRemove = async () => {
-        if (!window.confirm('Remove your profile photo?')) return;
-        setBusy(true);
-        setError(null);
-        try {
-            await removeAvatar();
-            updateUser({ avatarPath: null });
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setBusy(false);
-        }
-    };
-
     const publicCount = templates ? templates.filter((t) => t.isPublic).length : null;
 
     return (
@@ -70,7 +56,6 @@ export default function ProfilePage() {
                     <Avatar user={user} size={96} />
                     <div>
                         <h1 className="profile__name">{user.firstName} {user.lastName}</h1>
-                        <p className="profile__email mono">{user.email}</p>
                     </div>
                 </div>
 
@@ -91,12 +76,6 @@ export default function ProfilePage() {
                         <ImageUp size={14} strokeWidth={1.75} />
                         {user.avatarPath ? 'Change photo' : 'Upload photo'}
                     </button>
-                    {user.avatarPath && (
-                        <button type="button" className="profile__button" onClick={handleRemove} disabled={busy}>
-                            <Trash2 size={14} strokeWidth={1.75} />
-                            Remove
-                        </button>
-                    )}
                 </div>
 
                 {error && <p className="profile__error" role="alert">{error}</p>}
@@ -116,10 +95,6 @@ export default function ProfilePage() {
                     </div>
                 </dl>
 
-                <dl className="profile__fields">
-                    <dt>Role</dt>
-                    <dd>{user.role}</dd>
-                </dl>
             </aside>
 
             <MyTemplatesSection templates={templates} setTemplates={setTemplates} error={templatesError} />

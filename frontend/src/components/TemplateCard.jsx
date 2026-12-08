@@ -1,23 +1,28 @@
 import { Link } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
 import { versionLabel } from '../services/versionLabel';
 import './TemplateCard.css';
 
-export default function TemplateCard({ template, onEdit, onToggleVisibility, visibilityBusy }) {
+export default function TemplateCard({ template, onEdit }) {
     const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic, versionCount } = template;
 
     return (
         <Link to={`/editor/${id}`} className="template-card">
             <div className="template-card__top">
                 <h3 className="template-card__title">{name}</h3>
-                <button type="button" id="button" className="edit-button"
+                <button
+                    type="button"
+                    className="edit-button"
+                    aria-label={`Edit ${name}`}
+                    title="Edit details, visibility and versions"
                     onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         onEdit(template);
                     }}
-                >Edit
-
+                >
+                    <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
             </div>
 
@@ -35,24 +40,10 @@ export default function TemplateCard({ template, onEdit, onToggleVisibility, vis
                 <div className="template-card__date">Created: {createdAt.slice(0, 10)}</div>
                 <div className="template-card__date">Updated: {updatedAt.slice(0, 10)}</div>
                 {versionCount > 0 && <div className="template-card__date">{versionLabel(versionCount)}</div>}
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={!!isPublic}
-                    className={`visibility-switch${isPublic ? ' visibility-switch--on' : ''}`}
-                    disabled={visibilityBusy}
-                    onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onToggleVisibility(template);
-                    }}
-                    title={isPublic ? 'Shown on the home page. Click to make it private.' : 'Only you can see it. Click to show it on the home page.'}
-                >
-                    <span className="visibility-switch__track" aria-hidden="true" />
+                <span className={`template-card__visibility${isPublic ? ' template-card__visibility--public' : ''}`}>
                     {isPublic ? 'Public' : 'Private'}
-                </button>
+                </span>
                 <p className="template-card__description">{description || 'No description'}</p>
-                
             </div>
 
         </Link>

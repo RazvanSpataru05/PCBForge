@@ -55,42 +55,48 @@ function BomReceipt({ title, board, layerCount, placedComponents, componentsById
                         </p>
                     ) : (
                         <>
-                            <div className="receipt__columns" aria-hidden="true">
-                                <span>Item</span>
-                                <span>EUR</span>
-                            </div>
-                            <ol className="receipt__lines">
-                                {bom.lines.map((line) => (
-                                    <li key={line.componentId} className="receipt__line">
-                                        <span className="receipt__name">{line.name}</span>
-                                        <span className="receipt__refs">{line.designators}</span>
-                                        <span className="receipt__math">
-                                            {line.quantity} ×{' '}
-                                            {line.unitCents === null ? 'n/a' : formatEuro(line.unitCents)}
-                                        </span>
-                                        <span className="receipt__amount">
-                                            {line.totalCents === null ? '—' : formatEuro(line.totalCents)}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ol>
-
-                            <div className="receipt__rule" aria-hidden="true" />
-
-                            <dl className="receipt__summary">
-                                <div>
-                                    <dt>Parts</dt>
-                                    <dd>{bom.partCount}</dd>
-                                </div>
-                                <div>
-                                    <dt>Lines</dt>
-                                    <dd>{bom.lines.length}</dd>
-                                </div>
-                                <div className="receipt__total">
-                                    <dt>Total</dt>
-                                    <dd>{formatEuro(bom.totalCents)} EUR</dd>
-                                </div>
-                            </dl>
+                            <table className="receipt__table">
+                                <caption className="receipt__caption">Parts on this board, prices in EUR</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Item</th>
+                                        <th scope="col" className="receipt__num">Qty</th>
+                                        <th scope="col" className="receipt__num">Unit</th>
+                                        <th scope="col" className="receipt__num">EUR</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {bom.lines.map((line) => (
+                                        <tr key={line.componentId}>
+                                            <th scope="row" className="receipt__item">
+                                                <span className="receipt__name">{line.name}</span>
+                                                <span className="receipt__refs">{line.designators}</span>
+                                            </th>
+                                            <td className="receipt__num">{line.quantity}</td>
+                                            <td className="receipt__num">
+                                                {line.unitCents === null ? 'n/a' : formatEuro(line.unitCents)}
+                                            </td>
+                                            <td className="receipt__num receipt__amount">
+                                                {line.totalCents === null ? '—' : formatEuro(line.totalCents)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot>
+                                    <tr className="receipt__summary-first">
+                                        <th scope="row" colSpan={3}>Parts</th>
+                                        <td className="receipt__num">{bom.partCount}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row" colSpan={3}>Lines</th>
+                                        <td className="receipt__num">{bom.lines.length}</td>
+                                    </tr>
+                                    <tr className="receipt__total">
+                                        <th scope="row" colSpan={3}>Total EUR</th>
+                                        <td className="receipt__num">{formatEuro(bom.totalCents)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
 
                             {bom.unpricedCount > 0 && (
                                 <p className="receipt__note">

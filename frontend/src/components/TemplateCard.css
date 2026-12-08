@@ -38,21 +38,22 @@
 
 .edit-button {
     flex-shrink: 0;
-    height: 26px;
-    padding: 0 10px;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
     border: 1px solid var(--c-line);
     border-radius: var(--radius-ui);
     background: transparent;
     color: var(--ink-muted);
-    font: inherit;
-    font-size: 12px;
     cursor: pointer;
     transition: border-color var(--ease), color var(--ease);
 }
 
 .edit-button:hover {
-    border-color: var(--c-ink);
-    color: var(--c-ink);
+    border-color: var(--c-signal);
+    color: var(--c-signal);
 }
 
 .edit-button:focus-visible {
@@ -99,62 +100,17 @@
     overflow: hidden;
 }
 
-.visibility-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+.template-card__visibility {
+    display: inline-block;
     margin-top: 10px;
-    padding: 4px 8px 4px 4px;
+    padding: 2px 8px;
     border: 1px solid var(--c-line);
-    border-radius: var(--radius-ui);
-    background: transparent;
+    border-radius: 999px;
+    font-size: 11.5px;
     color: var(--ink-muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-    transition: border-color var(--ease), color var(--ease);
 }
 
-.visibility-switch:hover:not(:disabled) {
-    border-color: var(--c-ink);
-    color: var(--c-ink);
-}
-
-.visibility-switch:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-.visibility-switch__track {
-    position: relative;
-    width: 26px;
-    height: 14px;
-    border-radius: 7px;
-    background: var(--c-line);
-    transition: background-color var(--ease);
-}
-
-.visibility-switch__track::after {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--c-ink);
-    transition: transform var(--ease);
-}
-
-.visibility-switch--on {
+.template-card__visibility--public {
+    border-color: var(--c-signal);
     color: var(--c-signal);
-}
-
-.visibility-switch--on .visibility-switch__track {
-    background: var(--c-signal);
-}
-
-.visibility-switch--on .visibility-switch__track::after {
-    background: var(--c-void);
-    transform: translateX(12px);
 }

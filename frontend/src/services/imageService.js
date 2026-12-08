@@ -51,7 +51,3 @@ export function uploadAvatar(file, crop) {
     form.append('size', String(crop.size));
     return sendForm('/api/users/me/avatar', form);
 }
-
-export function removeAvatar() {
-    return sendForm('/api/users/me/avatar', undefined, 'DELETE');
-}

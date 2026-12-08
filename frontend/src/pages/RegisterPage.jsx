@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 
 function RegisterPage() {
@@ -13,6 +14,7 @@ function RegisterPage() {
     const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -27,7 +29,6 @@ function RegisterPage() {
 
         try {
             await register({ firstName, lastName, email, password });
-            navigate('/');
         } catch (err) {
             if (err.status === 400 && err.errors) {
                 setError(Object.values(err.errors).flat());
@@ -36,8 +37,15 @@ function RegisterPage() {
             } else {
                 setError(['Something went wrong. Please try again']);
             }
-        } finally {
             setLoading(false);
+            return;
+        }
+
+        try {
+            await login({ email, password });
+            navigate('/');
+        } catch {
+            navigate('/login');
         }
     }
 

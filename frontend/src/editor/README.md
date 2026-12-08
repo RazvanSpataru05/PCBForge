@@ -272,6 +272,8 @@ Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă real
 
 **Ce arată.** Butonul **BOM** din bara editorului deschide un panou cu un bon: fiecare componentă de pe placă, cantitatea, prețul pe bucată, totalul pe rând și totalul general, în EUR.
 
+Bonul e un `<table>` HTML, pentru că un BOM e prin natura lui un tabel: coloanele sunt Item, Qty, Unit și EUR. Antetul e în `<thead>`, fiecare componentă e un rând din `<tbody>`, cu numele ca `<th scope="row">`, iar totalurile (Parts, Lines, Total EUR) sunt în `<tfoot>`. `<caption>` e ascuns vizual, dar citit de cititoarele de ecran. Aspectul de bon vine doar din CSS: fără linii de grilă, cu font monospace și marginea zimțată.
+
 Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via sau un text, ca să rămână vizibile proprietățile elementului selectat.
 
 **De unde vin datele.** BOM-ul se calculează în browser (`buildBom` din `bom.js`), din piesele aflate în acel moment în editor, deci include și modificările nesalvate. Prețul pe bucată vine de la `/api/components`, câmpul `price`: prețul cu cea mai recentă dată `valid_from` care nu e în viitor. Nu se salvează nicăieri: vechea tabelă `bom_items` a fost ștearsă (`backend/Data/Scripts/DropBomItems.sql`), pentru că BOM-ul se calculează mereu din placă.
