@@ -25,5 +25,10 @@ namespace PCBForge.backend.Repositories
                 .AnyAsync(p => p.UserId == userId && p.TemplateId == templateId
                 && p.Status == SuceededStatus);
         }
+
+        public async Task<bool> HasAnyForTemplateAsync(int templateId)
+        {
+            return await _context.Purchases.AnyAsync(p => p.TemplateId == templateId);
+        }
     }
 }

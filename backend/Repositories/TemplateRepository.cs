@@ -99,5 +99,17 @@ namespace PCBForge.backend.Repositories
                 })
                 .ToListAsync();
         }
+
+        public async Task DeleteAsync(Template template)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            await _context.TemplateVersions.Where(v => v.TemplateId == template.Id).ExecuteDeleteAsync();
+            await _context.TemplatePrices.Where(p => p.TemplateId == template.Id).ExecuteDeleteAsync();
+            _context.Templates.Remove(template);
+            await _context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+        }
     }
 }

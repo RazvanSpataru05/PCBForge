@@ -7,13 +7,16 @@ namespace PCBForge.backend.Services
     public class UpdateTemplateService : IUpdateTemplateService
     {
         private readonly ITemplateRepository _templateRepository;
+        private readonly IPurchaseRepository _purchaseRepository;
         private readonly IImageService _imageService;
 
         public UpdateTemplateService(
             ITemplateRepository templateRepository,
+            IPurchaseRepository purchaseRepository,
             IImageService imageService)
         {
             _templateRepository = templateRepository;
+            _purchaseRepository = purchaseRepository;
             _imageService = imageService;
         }
 
@@ -67,6 +70,26 @@ namespace PCBForge.backend.Services
 
             template.IsPublic = isPublic;
             await _templateRepository.UpdateAsync(template);
+        }
+
+        public async Task DeleteAsync(int id, int userId)
+        {
+            var template = await _templateRepository.GetByIdAsync(id)
+                ?? throw new TemplateDoesNotExistException("Template does not exist.");
+
+            if (template.OwnerId != userId)
+            {
+                throw new TemplateOwnedByOtherUserException("Template is owned by another user.");
+            }
+
+            if (await _purchaseRepository.HasAnyForTemplateAsync(id))
+            {
+                throw new TemplateLockedException("This template has purchase, so it can no longer be deleted.");
+            }
+
+            var previewPath = template.PreviewImagePath;
+            await _templateRepository.DeleteAsync(template);
+            _imageService.Delete(previewPath);
         }
     }
 }

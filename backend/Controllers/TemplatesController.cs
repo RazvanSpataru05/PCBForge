@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
+using System.Reflection.Metadata;
 using System.Security.Claims;
 
 namespace PCBForge.backend.Controllers
@@ -142,6 +143,33 @@ namespace PCBForge.backend.Controllers
             catch (TemplateDoesNotExistException ex)
             {
                 return NotFound(ex.Message);
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            {
+                return Unauthorized("User ID claims is missing or is invalid.");
+            }
+
+            try
+            {
+                await _updateTemplateService.DeleteAsync(id, userId);
+                return NoContent();
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (TemplateOwnedByOtherUserException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+            }
+            catch (TemplateLockedException ex)
+            {
+                return Conflict(ex.Message);
             }
         }
     }
