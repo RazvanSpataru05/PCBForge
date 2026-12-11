@@ -176,7 +176,7 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                         onClick={() => setIsPublic((v) => !v)}
                     >
                         <span className="visibility-switch__track" aria-hidden="true" />
-                        {isPublic ? 'Public, shown on the home page' : 'Private, only you can see it'}
+                        {isPublic ? 'Public' : 'Private, '}
                     </button>
                 </div>
 
@@ -204,7 +204,7 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
 
                 <div className="edit-template__danger">
                     {locked ? (
-                        <p className="modal__hint">This template has been sold, so it can’t be deleted. Buyers keep access to it.</p>
+                        <p className="modal__hint">This template has been sold, so it can’t be deleted.</p>
                     ) : !deleteOpen ? (
                         <button type="button" onClick={() => setDeleteOpen(true)} disabled={busy}>
                             <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -213,11 +213,12 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                     ) : (
                         <>
                             <p>
-                                This deletes <strong>{template.name}</strong>, all its versions and its preview. It can’t be undone.
+                                This deletes <strong>{template.name}</strong>, all its versions and its preview.
                                 Type the name to confirm.
                             </p>
                             <input
                                 type="text"
+                                placeholder={template.name}
                                 value={confirmName}
                                 onChange={(e) => setConfirmName(e.target.value)}
                                 aria-label="Template name"
