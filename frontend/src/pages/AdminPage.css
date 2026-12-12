@@ -169,6 +169,12 @@
     color: var(--c-signal);
 }
 
+.admin__tag--hidden {
+    border-style: dashed;
+    border-color: var(--c-ink);
+    color: var(--c-ink);
+}
+
 .admin__actions {
     white-space: nowrap;
     text-align: right;

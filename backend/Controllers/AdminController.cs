@@ -85,5 +85,32 @@ namespace PCBForge.backend.Controllers
                 return NotFound(ex.Message);
             }
         }
+
+        [HttpPut("templates/{id}/unhide")]
+        public async Task<IActionResult> UnhideTemplate(int id)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int adminId))
+            {
+                return Unauthorized("User ID claim is missing or is invalid.");
+            }
+
+            try
+            {
+                await _adminService.UnhideTemplateAsync(id, adminId);
+                return NoContent();
+            }
+            catch (TemplateDoesNotExistException ex)
+            {
+                return NotFound(ex.Message);
+            }
+            catch (InvalidTemplateException ex)
+            {
+                return Conflict(ex.Message);
+            }
+            catch (NotAdminException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+            }
+        }
     }
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
+import { templateAction } from '../services/marketplace';
 import { versionLabel } from '../services/versionLabel';
 import './TemplateSlideshow.css';
 
@@ -12,8 +13,9 @@ function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function Slide({ template, index, total, active }) {
-    const { id, name, description, previewImagePath, authorName, createdAt, canOpen, versionCount } = template;
+function Slide({ template, index, total, active, loggedIn }) {
+    const { name, description, previewImagePath, authorName, createdAt, versionCount } = template;
+    const action = templateAction(template, loggedIn);
 
     const body = (
         <>
@@ -41,9 +43,18 @@ function Slide({ template, index, total, active }) {
                     {versionCount > 0 && <span>{versionLabel(versionCount)}</span>}
                     <time className="mono" dateTime={createdAt}>{createdAt.slice(0, 10)}</time>
                 </p>
-                <span className="slideshow__action">
-                    {canOpen ? 'Open in the editor' : 'Buying opens with the marketplace'}
-                </span>
+                {action ? (
+                    <Link
+                        to={action.to}
+                        className={action.primary ? 'slideshow__action slideshow__action--link slideshow__action--primary' : 'slideshow__action slideshow__action--link'}
+                        tabIndex={active ? 0 : -1}
+                        draggable="false"
+                    >
+                        {action.label}
+                    </Link>
+                ) : (
+                    <span className="slideshow__action">Not for sale yet</span>
+                )}
             </div>
         </>
     );
@@ -56,18 +67,12 @@ function Slide({ template, index, total, active }) {
             aria-label={`${index + 1} of ${total}: ${name}`}
             aria-hidden={!active}
         >
-            {canOpen ? (
-                <Link to={`/editor/${id}`} className="slideshow__card slideshow__card--link" tabIndex={active ? 0 : -1} draggable="false">
-                    {body}
-                </Link>
-            ) : (
-                <div className="slideshow__card">{body}</div>
-            )}
+            <div className="slideshow__card">{body}</div>
         </li>
     );
 }
 
-export default function TemplateSlideshow({ templates }) {
+export default function TemplateSlideshow({ templates, loggedIn }) {
     const [current, setCurrent] = useState(0);
     const [held, setHeld] = useState(false);
     const swipeStart = useRef(null);
@@ -127,7 +132,7 @@ export default function TemplateSlideshow({ templates }) {
                     onPointerCancel={() => { swipeStart.current = null; }}
                 >
                     {templates.map((t, i) => (
-                        <Slide key={t.id} template={t} index={i} total={total} active={i === current} />
+                        <Slide key={t.id} template={t} index={i} total={total} active={i === current} loggedIn={loggedIn} />
                     ))}
                 </ul>
 

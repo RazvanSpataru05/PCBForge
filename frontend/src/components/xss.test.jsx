@@ -104,12 +104,16 @@ describe('content security policy', () => {
         }),
     );
 
-    it('allows scripts only from our own origin and the captcha provider', () => {
-        expect(directives['script-src']).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+    it('allows scripts only from our own origin, the captcha provider and Stripe', () => {
+        expect(directives['script-src']).toEqual([
+            "'self'", 'https://challenges.cloudflare.com', 'https://js.stripe.com', 'https://*.js.stripe.com',
+        ]);
     });
 
-    it('allows frames only from the captcha provider', () => {
-        expect(directives['frame-src']).toEqual(['https://challenges.cloudflare.com']);
+    it('allows frames only from the captcha provider and Stripe', () => {
+        expect(directives['frame-src']).toEqual([
+            'https://challenges.cloudflare.com', 'https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com',
+        ]);
     });
 
     it('never allows inline code or eval', () => {
@@ -124,7 +128,11 @@ describe('content security policy', () => {
         expect(directives['frame-ancestors']).toEqual(["'none'"]);
     });
 
-    it('lets the app talk only to its own api', () => {
-        expect(directives['connect-src']).toEqual(["'self'"]);
+    it('lets the app talk only to its own api and the Stripe api', () => {
+        expect(directives['connect-src']).toEqual(["'self'", 'https://api.stripe.com']);
+    });
+
+    it('allows outside images only from Stripe', () => {
+        expect(directives['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://*.stripe.com']);
     });
 });

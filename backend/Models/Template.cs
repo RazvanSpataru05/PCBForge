@@ -17,5 +17,6 @@ namespace PCBForge.backend.Models
         public User Owner { get; set; } = null!;
         public ICollection<TemplatePrice> TemplatePrices { get; set; } = [];
         public ICollection<TemplateVersion> Versions { get; set; } = [];
+        public bool HiddenByAdmin { get; set; }
     }
 }

@@ -85,3 +85,20 @@
         grid-template-columns: 1fr;
     }
 }
+
+.my-templates__browse {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-ui);
+    color: var(--c-ink);
+    font-size: 13px;
+    text-decoration: none;
+    transition: border-color var(--ease);
+}
+
+.my-templates__browse:hover {
+    border-color: var(--c-ink);
+}

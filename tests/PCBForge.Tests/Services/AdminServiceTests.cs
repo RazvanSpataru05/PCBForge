@@ -121,6 +121,93 @@ public class AdminServiceTests
     }
 
     [Fact]
+    public async Task Admin_hiding_a_public_template_marks_it_as_hidden_by_admin()
+    {
+        await _service.HideTemplateAsync(TemplateId, AdminId);
+
+        Assert.True(_template.HiddenByAdmin);
+    }
+
+    [Fact]
+    public async Task Admin_hiding_a_template_the_owner_kept_private_changes_nothing()
+    {
+        _template.IsPublic = false;
+
+        await _service.HideTemplateAsync(TemplateId, AdminId);
+
+        Assert.False(_template.HiddenByAdmin);
+        _templates.Verify(r => r.UpdateAsync(It.IsAny<Template>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Admin_can_unhide_a_template_they_hid()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(5m);
+        await _service.HideTemplateAsync(TemplateId, AdminId);
+
+        await _service.UnhideTemplateAsync(TemplateId, AdminId);
+
+        Assert.True(_template.IsPublic);
+        Assert.False(_template.HiddenByAdmin);
+        _templates.Verify(r => r.UpdateAsync(_template), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task Admin_can_unhide_a_free_template()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(0m);
+        _template.IsPublic = false;
+        _template.HiddenByAdmin = true;
+
+        await _service.UnhideTemplateAsync(TemplateId, AdminId);
+
+        Assert.True(_template.IsPublic);
+    }
+
+    [Fact]
+    public async Task Admin_cannot_publish_a_template_the_owner_kept_private()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(5m);
+        _template.IsPublic = false;
+
+        await Assert.ThrowsAsync<InvalidTemplateException>(() => _service.UnhideTemplateAsync(TemplateId, AdminId));
+
+        Assert.False(_template.IsPublic);
+        _templates.Verify(r => r.UpdateAsync(It.IsAny<Template>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Admin_cannot_unhide_a_template_without_a_price()
+    {
+        _template.IsPublic = false;
+        _template.HiddenByAdmin = true;
+
+        var ex = await Assert.ThrowsAsync<InvalidTemplateException>(() => _service.UnhideTemplateAsync(TemplateId, AdminId));
+
+        Assert.Contains("price", ex.Message);
+        Assert.False(_template.IsPublic);
+        Assert.True(_template.HiddenByAdmin);
+    }
+
+    [Fact]
+    public async Task Admin_unhiding_a_missing_template_gets_not_found()
+    {
+        await Assert.ThrowsAsync<TemplateDoesNotExistException>(() => _service.UnhideTemplateAsync(999, AdminId));
+    }
+
+    [Theory]
+    [MemberData(nameof(NonAdmins))]
+    public async Task Non_admin_cannot_unhide_through_the_admin_service(int userId)
+    {
+        _template.IsPublic = false;
+        _template.HiddenByAdmin = true;
+
+        await Assert.ThrowsAsync<NotAdminException>(() => _service.UnhideTemplateAsync(TemplateId, userId));
+
+        Assert.False(_template.IsPublic);
+    }
+
+    [Fact]
     public async Task Admin_role_is_read_from_the_database_on_every_call()
     {
         await _service.GetTemplatesAsync(AdminId);

@@ -109,7 +109,7 @@ public class UpdateTemplateServiceTests
     {
         _template.IsPublic = !isPublic;
 
-        await _service.SetVisibilityAsync(TemplateId, isPublic, OwnerId);
+        await _service.SetVisibilityAsync(TemplateId, isPublic, 5m, OwnerId);
 
         Assert.Equal(isPublic, _template.IsPublic);
         _templates.Verify(r => r.UpdateAsync(_template), Times.Once);
@@ -118,14 +118,14 @@ public class UpdateTemplateServiceTests
     [Fact]
     public async Task Another_user_cannot_change_visibility()
     {
-        await Assert.ThrowsAsync<TemplateOwnedByOtherUserException>(() => _service.SetVisibilityAsync(TemplateId, true, OtherId));
+        await Assert.ThrowsAsync<TemplateOwnedByOtherUserException>(() => _service.SetVisibilityAsync(TemplateId, true, 5m, OtherId));
         Assert.False(_template.IsPublic);
     }
 
     [Fact]
     public async Task Changing_visibility_of_a_missing_template_is_rejected()
     {
-        await Assert.ThrowsAsync<TemplateDoesNotExistException>(() => _service.SetVisibilityAsync(999, true, OwnerId));
+        await Assert.ThrowsAsync<TemplateDoesNotExistException>(() => _service.SetVisibilityAsync(999, true, 5m, OwnerId));
     }
 
     [Fact]
@@ -170,5 +170,114 @@ public class UpdateTemplateServiceTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _service.DeleteAsync(TemplateId, OwnerId));
         _images.Verify(i => i.Delete(It.IsAny<string?>()), Times.Never);
+    }
+}
+
+public class TemplatePriceServiceTests
+{
+    private const int OwnerId = 1;
+    private const int TemplateId = 10;
+
+    private readonly Mock<ITemplateRepository> _templates = new();
+    private readonly Template _template = new()
+    {
+        Id = TemplateId,
+        OwnerId = OwnerId,
+        Name = "Sensor board",
+        PreviewImagePath = "previews/old.jpg",
+        IsPublic = false,
+    };
+    private readonly UpdateTemplateService _service;
+
+    public TemplatePriceServiceTests()
+    {
+        _templates.Setup(r => r.GetByIdAsync(TemplateId)).ReturnsAsync(_template);
+        _service = new UpdateTemplateService(_templates.Object, new Mock<IPurchaseRepository>().Object, new Mock<IImageService>().Object);
+    }
+
+    [Theory]
+    [InlineData("0.30")]
+    [InlineData("20.01")]
+    [InlineData("1.234")]
+    [InlineData("-2")]
+    public async Task Invalid_price_is_rejected_and_nothing_changes(string price)
+    {
+        var ex = await Assert.ThrowsAsync<InvalidTemplateException>(() =>
+            _service.SetVisibilityAsync(TemplateId, true, decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture), OwnerId));
+
+        Assert.Contains("0.50", ex.Message);
+        Assert.False(_template.IsPublic);
+        _templates.Verify(r => r.AddPriceAsync(It.IsAny<int>(), It.IsAny<decimal>()), Times.Never);
+        _templates.Verify(r => r.UpdateAsync(It.IsAny<Template>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Owner_changing_visibility_takes_over_from_the_admin_hide(bool isPublic)
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(5m);
+        _template.HiddenByAdmin = true;
+
+        await _service.SetVisibilityAsync(TemplateId, isPublic, null, OwnerId);
+
+        Assert.Equal(isPublic, _template.IsPublic);
+        Assert.False(_template.HiddenByAdmin);
+    }
+
+    [Fact]
+    public async Task Template_without_a_price_cannot_become_public()
+    {
+        await Assert.ThrowsAsync<InvalidTemplateException>(() => _service.SetVisibilityAsync(TemplateId, true, null, OwnerId));
+
+        Assert.False(_template.IsPublic);
+    }
+
+    [Fact]
+    public async Task Template_with_an_earlier_price_can_become_public_without_sending_it_again()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(4m);
+
+        await _service.SetVisibilityAsync(TemplateId, true, null, OwnerId);
+
+        Assert.True(_template.IsPublic);
+        _templates.Verify(r => r.AddPriceAsync(It.IsAny<int>(), It.IsAny<decimal>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Private_template_does_not_need_a_price()
+    {
+        await _service.SetVisibilityAsync(TemplateId, false, null, OwnerId);
+
+        _templates.Verify(r => r.UpdateAsync(_template), Times.Once);
+    }
+
+    [Fact]
+    public async Task New_price_is_stored_as_a_new_row()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(4m);
+
+        await _service.SetVisibilityAsync(TemplateId, true, 7.5m, OwnerId);
+
+        _templates.Verify(r => r.AddPriceAsync(TemplateId, 7.5m), Times.Once);
+    }
+
+    [Fact]
+    public async Task Same_price_is_not_stored_twice()
+    {
+        _templates.Setup(r => r.GetCurrentPriceAsync(TemplateId)).ReturnsAsync(4m);
+
+        await _service.SetVisibilityAsync(TemplateId, true, 4.00m, OwnerId);
+
+        _templates.Verify(r => r.AddPriceAsync(It.IsAny<int>(), It.IsAny<decimal>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Free_is_a_valid_price()
+    {
+        await _service.SetVisibilityAsync(TemplateId, true, 0m, OwnerId);
+
+        Assert.True(_template.IsPublic);
+        _templates.Verify(r => r.AddPriceAsync(TemplateId, 0m), Times.Once);
     }
 }

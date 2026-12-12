@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2, X } from 'lucide-react';
+import { parsePrice } from '../services/marketplace';
 import { deleteTemplate, deleteVersion, getVersions } from '../services/templateService';
 import './Modal.css';
 import './EditTemplateModal.css';
@@ -9,6 +10,7 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
     const [name, setName] = useState(template.name);
     const [description, setDescription] = useState(template.description ?? '');
     const [isPublic, setIsPublic] = useState(!!template.isPublic);
+    const [priceText, setPriceText] = useState(template.price == null ? '' : Number(template.price).toFixed(2));
 
     const [versions, setVersions] = useState(null);
     const [locked, setLocked] = useState(false);
@@ -46,12 +48,14 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
     }, [onClose, saving, deleting]);
 
     const busy = saving || deleting || busyVersionId !== null;
-    const canSubmit = name.trim().length > 0 && !busy;
+    const { price, error: priceFormatError } = parsePrice(priceText);
+    const priceError = priceFormatError ?? (isPublic && price === null ? 'Set a price to make the template public.' : null);
+    const canSubmit = name.trim().length > 0 && !priceError && !busy;
 
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!canSubmit) return;
-        onSave({ name: name.trim(), description: description.trim(), isPublic });
+        onSave({ name: name.trim(), description: description.trim(), isPublic, price });
     };
 
     const handleDeleteVersion = async (version) => {
@@ -179,6 +183,26 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                         {isPublic ? 'Public' : 'Private'}
                     </button>
                 </div>
+
+                <label className="edit-template__field">
+                    <span>Price</span>
+                    <span className="edit-template__price">
+                        <input
+                            type="text"
+                            inputMode="decimal"
+                            className="mono"
+                            placeholder="0.00"
+                            value={priceText}
+                            onChange={(e) => setPriceText(e.target.value)}
+                            aria-invalid={priceError ? 'true' : undefined}
+                            aria-describedby="edit-price-hint"
+                        />
+                        <span className="edit-template__currency" aria-hidden="true">€</span>
+                    </span>
+                    <span id="edit-price-hint" className={priceError ? 'modal__error' : 'modal__hint'}>
+                        {priceError ?? '0 makes it free. Paid templates cost 0.50 – 20.00 €.'}
+                    </span>
+                </label>
 
                 <div className="edit-template__field">
                     <span>Versions</span>

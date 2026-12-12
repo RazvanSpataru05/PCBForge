@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { EyeOff, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { adminDeleteTemplate, adminHideTemplate, getAdminTemplates } from '../services/templateService';
+import { adminDeleteTemplate, adminHideTemplate, adminUnhideTemplate, getAdminTemplates } from '../services/templateService';
 import { imageUrl } from '../services/imageService';
 import './AdminPage.css';
 
@@ -47,7 +47,11 @@ export default function AdminPage() {
 
     const handleHide = (id) =>
         run(id, adminHideTemplate, () =>
-            setTemplates((list) => list.map((t) => (t.id === id ? { ...t, isPublic: false } : t))));
+            setTemplates((list) => list.map((t) => (t.id === id ? { ...t, isPublic: false, hiddenByAdmin: true } : t))));
+
+    const handleUnhide = (id) =>
+        run(id, adminUnhideTemplate, () =>
+            setTemplates((list) => list.map((t) => (t.id === id ? { ...t, isPublic: true, hiddenByAdmin: false } : t))));
 
     const handleDelete = (id) =>
         run(id, adminDeleteTemplate, () =>
@@ -68,7 +72,7 @@ export default function AdminPage() {
             </header>
 
             <p className="admin__rule">
-                Templates that were never bought can be deleted. Sold templates can only be hidden, so their buyers keep access.
+                Templates that were never bought can be deleted. Sold templates can only be hidden, so their buyers keep access. A template you hid can be made public again with Unhide.
             </p>
 
             {actionError && <p className="admin__error" role="alert">{actionError}</p>}
@@ -118,9 +122,13 @@ export default function AdminPage() {
                                         </td>
                                         <td className="admin__num" data-label="Versions">{t.versionCount}</td>
                                         <td data-label="Visibility">
-                                            <span className={`admin__tag${t.isPublic ? ' admin__tag--on' : ''}`}>
-                                                {t.isPublic ? 'Public' : 'Private'}
-                                            </span>
+                                            {t.hiddenByAdmin ? (
+                                                <span className="admin__tag admin__tag--hidden">Hidden by admin</span>
+                                            ) : (
+                                                <span className={`admin__tag${t.isPublic ? ' admin__tag--on' : ''}`}>
+                                                    {t.isPublic ? 'Public' : 'Private'}
+                                                </span>
+                                            )}
                                         </td>
                                         <td data-label="Sales">
                                             <span className={`admin__tag${t.isSold ? ' admin__tag--on' : ''}`}>
@@ -139,15 +147,27 @@ export default function AdminPage() {
                                                 </span>
                                             ) : (
                                                 <>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleHide(t.id)}
-                                                        disabled={!t.isPublic || busy}
-                                                        title={t.isPublic ? 'Make it private' : 'Already private'}
-                                                    >
-                                                        <EyeOff size={13} strokeWidth={1.75} aria-hidden="true" />
-                                                        Hide
-                                                    </button>
+                                                    {t.hiddenByAdmin ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleUnhide(t.id)}
+                                                            disabled={busy}
+                                                            title="Make it public again"
+                                                        >
+                                                            <Eye size={13} strokeWidth={1.75} aria-hidden="true" />
+                                                            {busy ? 'Unhiding…' : 'Unhide'}
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleHide(t.id)}
+                                                            disabled={!t.isPublic || busy}
+                                                            title={t.isPublic ? 'Make it private' : 'Kept private by its owner'}
+                                                        >
+                                                            <EyeOff size={13} strokeWidth={1.75} aria-hidden="true" />
+                                                            Hide
+                                                        </button>
+                                                    )}
                                                     <button
                                                         type="button"
                                                         className="admin__danger"

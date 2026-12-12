@@ -19,7 +19,7 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
         setEditingTemplate(template);
     };
 
-    const handleSave = async ({ name, description, isPublic }) => {
+    const handleSave = async ({ name, description, isPublic, price }) => {
         const template = editingTemplate;
         setSaving(true);
         setSaveError(null);
@@ -28,9 +28,10 @@ export default function MyTemplatesSection({ templates, setTemplates, error }) {
                 await updateTemplateDetails(template.id, { name, description });
                 patchTemplate(template.id, { name, description });
             }
-            if (isPublic !== !!template.isPublic) {
-                await setTemplateVisibility(template.id, isPublic);
-                patchTemplate(template.id, { isPublic });
+            const priceChanged = price !== null && price !== (template.price ?? null);
+            if (isPublic !== !!template.isPublic || priceChanged) {
+                await setTemplateVisibility(template.id, isPublic, price);
+                patchTemplate(template.id, { isPublic, price: price ?? template.price });
             }
             setEditingTemplate(null);
         } catch (err) {

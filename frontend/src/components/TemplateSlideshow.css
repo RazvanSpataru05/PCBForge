@@ -41,9 +41,9 @@
     user-select: none;
 }
 
-.slideshow__card--link:focus-visible {
+.slideshow__action--link:focus-visible {
     outline: 1px solid var(--c-signal);
-    outline-offset: -1px;
+    outline-offset: 2px;
 }
 
 .slideshow__media {
@@ -119,12 +119,15 @@
     color: var(--ink-muted);
 }
 
-.slideshow__card--link .slideshow__action {
+.slideshow__action--link {
     border-color: var(--c-signal);
     color: var(--c-signal);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--ease), color var(--ease);
 }
 
-.slideshow__card--link:hover .slideshow__action {
+.slideshow__action--link:hover {
     background: var(--signal-soft);
 }
 
@@ -235,4 +238,15 @@
     .slideshow__track {
         transition: none;
     }
+}
+
+.slideshow__action--link.slideshow__action--primary {
+    background: var(--c-signal);
+    color: var(--c-void);
+    font-weight: 600;
+}
+
+.slideshow__action--link.slideshow__action--primary:hover {
+    background: transparent;
+    color: var(--c-signal);
 }

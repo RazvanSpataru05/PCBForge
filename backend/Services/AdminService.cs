@@ -55,7 +55,35 @@ namespace PCBForge.backend.Services
             var template = await _templateRepository.GetByIdAsync(id)
                 ?? throw new TemplateDoesNotExistException("Template does not exist.");
 
+            if (!template.IsPublic)
+            {
+                return;
+            }
+
             template.IsPublic = false;
+            template.HiddenByAdmin = true;
+            await _templateRepository.UpdateAsync(template);
+        }
+
+        public async Task UnhideTemplateAsync(int id, int adminId)
+        {
+            await EnsureAdminAsync(adminId);
+
+            var template = await _templateRepository.GetByIdAsync(id)
+                ?? throw new TemplateDoesNotExistException("Template does not exist");
+
+            if (!template.HiddenByAdmin)
+            {
+                throw new InvalidTemplateException("Only templates hidden by an admin can be made public again");
+            }
+
+            if (await _templateRepository.GetCurrentPriceAsync(id) is null)
+            {
+                throw new InvalidTemplateException("This template has no price, so only its owner can make it public.");
+            }
+
+            template.IsPublic = true;
+            template.HiddenByAdmin = false;
             await _templateRepository.UpdateAsync(template);
         }
 

@@ -190,3 +190,35 @@
     background: var(--c-void);
     transform: translateX(12px);
 }
+
+.edit-template__price {
+    position: relative;
+    display: block;
+    max-width: 160px;
+}
+
+.edit-template__price input {
+    width: 100%;
+    padding-right: 28px;
+    font-variant-numeric: tabular-nums;
+}
+
+.edit-template__currency {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--ink-faint);
+    pointer-events: none;
+}
+
+.edit-template__field > .modal__hint,
+.edit-template__field > .modal__error {
+    margin: 0;
+    font-size: 12px;
+}
+
+.edit-template__field > .modal__error {
+    color: var(--c-ink);
+}

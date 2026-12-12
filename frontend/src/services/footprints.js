@@ -25,7 +25,6 @@ const dual = (n, pitch, spacing, padW, padH, body, drill = null) => {
 }
 const dip = (n) => dual(n, 2.54, 7.62, 1.6, 1.6, { w: 6.4, h: (n / 2) * 2.54 - 0.8 }, 0.8);
 
-// ep = central terminal pad
 const quad = (n, pitch, span, padL, padW, size, ep = 0) => {
     const per = n / 4;
     const pads = [];

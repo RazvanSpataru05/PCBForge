@@ -216,7 +216,7 @@ public class TemplatesApiTests : IClassFixture<ApiFactory>
         var anonymous = _factory.NewClient();
 
         var before = await anonymous.GetFromJsonAsync<List<PublicTemplateDto>>("/api/templates/latest?count=24");
-        await client.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true });
+        await client.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true, Price = 5m });
         var after = await anonymous.GetFromJsonAsync<List<PublicTemplateDto>>("/api/templates/latest?count=24");
 
         Assert.DoesNotContain(before!, t => t.Id == id);
@@ -232,7 +232,7 @@ public class TemplatesApiTests : IClassFixture<ApiFactory>
         var id = await Api.CreateTemplate(owner);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"/api/templates/{id}/versions")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true, Price = 5m })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"/api/templates/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/templates/{id}/versions")).StatusCode);
     }
@@ -324,6 +324,7 @@ public class AdminApiTests : IClassFixture<ApiFactory>
         { "GET", "/api/admin/templates" },
         { "DELETE", "/api/admin/templates/1" },
         { "PUT", "/api/admin/templates/1/hide" },
+        { "PUT", "/api/admin/templates/1/unhide" },
     };
 
     [Theory]
@@ -364,13 +365,45 @@ public class AdminApiTests : IClassFixture<ApiFactory>
     {
         var (user, _) = await Api.SignedInUser(_factory);
         var id = await Api.CreateTemplate(user);
-        await user.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true });
+        await user.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true, Price = 5m });
         var (admin, _) = await Api.SignedInUser(_factory, "admin");
 
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/admin/templates/{id}/hide", null)).StatusCode);
         Assert.False(_factory.WithDb(db => db.Templates.Single(t => t.Id == id).IsPublic));
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/templates/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/templates/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_can_undo_a_hide()
+    {
+        var (user, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(user);
+        await user.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true, Price = 5m });
+        var (admin, _) = await Api.SignedInUser(_factory, "admin");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/admin/templates/{id}/hide", null)).StatusCode);
+        var hidden = (await admin.GetFromJsonAsync<List<AdminTemplateDto>>("/api/admin/templates"))!.Single(t => t.Id == id);
+        Assert.False(hidden.IsPublic);
+        Assert.True(hidden.HiddenByAdmin);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/admin/templates/{id}/unhide", null)).StatusCode);
+        var shown = (await admin.GetFromJsonAsync<List<AdminTemplateDto>>("/api/admin/templates"))!.Single(t => t.Id == id);
+        Assert.True(shown.IsPublic);
+        Assert.False(shown.HiddenByAdmin);
+    }
+
+    [Fact]
+    public async Task Admin_cannot_publish_a_template_its_owner_kept_private()
+    {
+        var (user, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(user);
+        await user.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = false, Price = 5m });
+        var (admin, _) = await Api.SignedInUser(_factory, "admin");
+
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsync($"/api/admin/templates/{id}/unhide", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync("/api/admin/templates/999999/unhide", null)).StatusCode);
+        Assert.False(_factory.WithDb(db => db.Templates.Single(t => t.Id == id).IsPublic));
     }
 
     [Fact]

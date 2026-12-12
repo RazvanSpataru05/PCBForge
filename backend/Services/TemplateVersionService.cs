@@ -134,7 +134,17 @@ namespace PCBForge.backend.Services
             var template = await _templateRepository.GetByIdAsync(templateId)
                 ?? throw new TemplateDoesNotExistException("Template does not exist.");
 
-            if (template.OwnerId != userId && !await _purchaseRepository.HasUserPurchasedAsync(userId, templateId))
+            if (template.OwnerId == userId)
+            {
+                return template;
+            }
+
+            if (template.IsPublic && await _templateRepository.GetCurrentPriceAsync(templateId) == 0)
+            {
+                return template; 
+            }
+
+            if (!await _purchaseRepository.HasUserPurchasedAsync(userId, templateId))
             {
                 throw new TemplateOwnedByOtherUserException("You have not purchased this template.");
             }

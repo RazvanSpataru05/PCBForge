@@ -40,6 +40,7 @@ builder.Services.AddScoped<ITemplateVersionService, TemplateVersionService>();
 builder.Services.AddScoped<IBoardDataService, BoardDataService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IMarketplaceService, MarketplaceService>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -73,6 +74,12 @@ builder.Services.AddAppRateLimiting(builder.Configuration);
 
 builder.Services.Configure<TurnstileSettings>
     (builder.Configuration.GetSection(TurnstileSettings.SectionName));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.Configure<StripeSettings>
+    (builder.Configuration.GetSection(StripeSettings.SectionName));
+builder.Services.AddHttpClient<IPaymentGateway, StripePaymentGateway>(client =>
+    client.Timeout = TimeSpan.FromSeconds(20));
 
 builder.Services.AddHttpClient<ICaptchaService, TurnstileCaptchaService>(client =>
     client.Timeout = TimeSpan.FromSeconds(10));

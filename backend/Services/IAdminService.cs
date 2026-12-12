@@ -7,5 +7,6 @@ namespace PCBForge.backend.Services
         public Task<List<AdminTemplateDto>> GetTemplatesAsync(int adminId);
         public Task DeleteTemplateAsync(int id, int adminId);
         public Task HideTemplateAsync(int id, int adminId);
+        public Task UnhideTemplateAsync(int id, int adminId);
     }
 }

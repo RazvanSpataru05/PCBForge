@@ -20,5 +20,6 @@ namespace PCBForge.backend.Models.DTOs
         public DateTime UpdatedAt { get; init; }
         public bool IsPublic { get; init; }
         public int VersionCount { get; init; }
+        public decimal? Price { get; init; }
     }
 }

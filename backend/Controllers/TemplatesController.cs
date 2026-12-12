@@ -80,8 +80,12 @@ namespace PCBForge.backend.Controllers
 
             try
             {
-                await _updateTemplateService.SetVisibilityAsync(id, dto.IsPublic, userId);
+                await _updateTemplateService.SetVisibilityAsync(id, dto.IsPublic, dto.Price, userId);
                 return NoContent();
+            }
+            catch(InvalidTemplateException ex)
+            {
+                return BadRequest(ex.Message);
             }
             catch (TemplateOwnedByOtherUserException ex)
             {

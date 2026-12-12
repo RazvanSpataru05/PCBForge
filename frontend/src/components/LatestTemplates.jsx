@@ -1,44 +1,47 @@
 import { Link } from 'react-router-dom';
 import { CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
+import { templateAction } from '../services/marketplace';
 import { versionLabel } from '../services/versionLabel';
 import './LatestTemplates.css';
 
-function LatestCard({ template }) {
-    const { id, name, description, previewImagePath, authorName, createdAt, canOpen, versionCount } = template;
-    const card = (
-        <article className={canOpen ? 'latest-card latest-card--open' : 'latest-card'}>
-            {previewImagePath ? (
-                <img
-                    className="latest-card__image"
-                    src={imageUrl(previewImagePath)}
-                    alt={`Blurred preview of ${name}`}
-                    loading="lazy"
-                />
-            ) : (
-                <div className="latest-card__image latest-card__image--empty">
-                    <CircuitBoard size={28} strokeWidth={1.25} aria-hidden="true" />
-                    <span>No preview yet</span>
-                </div>
-            )}
-            <div className="latest-card__body">
-                <h3 className="latest-card__name">{name}</h3>
-                {description && <p className="latest-card__description">{description}</p>}
-                <p className="latest-card__meta">
-                    <span>by {authorName}</span>
-                    {versionCount > 0 && <span>{versionLabel(versionCount)}</span>}
-                    <time className="mono" dateTime={createdAt}>{createdAt.slice(0, 10)}</time>
-                </p>
-            </div>
-        </article>
-    );
+function LatestCard({ template, loggedIn }) {
+    const { name, description, previewImagePath, authorName, createdAt, versionCount } = template;
+    const action = templateAction(template, loggedIn);
     return (
         <li>
-            {canOpen ? (
-                <Link to={`/editor/${id}`} className="latest-card__link">
-                    {card}
-                </Link>
-            ) : card}
+            <article className="latest-card">
+                {previewImagePath ? (
+                    <img
+                        className="latest-card__image"
+                        src={imageUrl(previewImagePath)}
+                        alt={`Blurred preview of ${name}`}
+                        loading="lazy"
+                    />
+                ) : (
+                    <div className="latest-card__image latest-card__image--empty">
+                        <CircuitBoard size={28} strokeWidth={1.25} aria-hidden="true" />
+                        <span>No preview yet</span>
+                    </div>
+                )}
+                <div className="latest-card__body">
+                    <h3 className="latest-card__name">{name}</h3>
+                    {description && <p className="latest-card__description">{description}</p>}
+                    <p className="latest-card__meta">
+                        <span>by {authorName}</span>
+                        {versionCount > 0 && <span>{versionLabel(versionCount)}</span>}
+                        <time className="mono" dateTime={createdAt}>{createdAt.slice(0, 10)}</time>
+                    </p>
+                    {action && (
+                        <Link
+                            to={action.to}
+                            className={action.primary ? 'latest-card__action latest-card__action--primary' : 'latest-card__action'}
+                        >
+                            {action.label}
+                        </Link>
+                    )}
+                </div>
+            </article>
         </li>
     );
 }
@@ -76,7 +79,7 @@ export default function LatestTemplates({ templates, error, onRetry, loggedIn })
     } else {
         content = (
             <ul className="latest__grid">
-                {templates.map((t) => <LatestCard key={t.id} template={t} />)}
+                {templates.map((t) => <LatestCard key={t.id} template={t} loggedIn={loggedIn} />)}
             </ul>
         );
     }

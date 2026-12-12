@@ -5,6 +5,8 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
 import AdminPage from './pages/AdminPage';
+import MarketplacePage from './pages/MarketplacePage';
+import CheckoutCompletePage from './pages/CheckoutCompletePage';
 
 import Layout from './components/Layout';
 
@@ -21,6 +23,8 @@ function App() {
                         <Route path="/my-templates" element={<Navigate to="/profile" replace />} />
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/admin" element={<AdminPage />} />
+                        <Route path="/marketplace/:templateId" element={<MarketplacePage />} />
+                        <Route path="/checkout/complete" element={<CheckoutCompletePage />} />
 
                     </Route>
                     <Route path="/login" element={<LoginPage />} />

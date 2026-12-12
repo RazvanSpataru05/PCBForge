@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PCBForge.backend.Data;
 using PCBForge.backend.Models.DTOs;
+using PCBForge.backend.Exceptions;
 using PCBForge.backend.Services;
 using PCBForge.Tests.Helpers;
 
@@ -21,6 +22,8 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = TestDatabase.Open();
     public FakeCaptchaService Captcha { get; } = new();
+
+    public FakePaymentGateway Payments { get; } = new();
 
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "pcbforge-api-tests", Guid.NewGuid().ToString("N"));
 
@@ -43,6 +46,9 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<ICaptchaService>();
             services.AddSingleton(Captcha);
             services.AddSingleton<ICaptchaService>(Captcha);
+            services.RemoveAll<IPaymentGateway>();
+            services.AddSingleton(Payments);
+            services.AddSingleton<IPaymentGateway>(Payments);
         });
         builder.UseContentRoot(_contentRoot);
     }
@@ -122,6 +128,48 @@ public sealed class FakeCaptchaService : ICaptchaService
         _calls.Enqueue((token, remoteIp));
         return Task.FromResult(token == ValidToken);
     }
+}
+
+public sealed class FakePaymentGateway : IPaymentGateway
+{
+    public const string ValidSignature = "test-signature";
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CheckoutSession> _sessions = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _lastByTemplate = new();
+    private int _counter;
+
+    public System.Collections.Concurrent.ConcurrentQueue<CheckoutRequest> Requests { get; } = new();
+
+    public Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutRequest request, CancellationToken cancellationToken = default)
+    {
+        Requests.Enqueue(request);
+        var id = $"cs_test_{Interlocked.Increment(ref _counter)}_{Guid.NewGuid():N}";
+        var session = new CheckoutSession(id, $"{id}_secret", "open", false, request.AmountCents, request.TemplateId, request.UserId);
+        _sessions[id] = session;
+        _lastByTemplate[request.TemplateId] = id;
+        return Task.FromResult(session);
+    }
+
+    public Task<CheckoutSession?> GetCheckoutSessionAsync(string sessionId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_sessions.TryGetValue(sessionId, out var session) ? session : null);
+
+    public CheckoutSession? ReadPaidCheckoutEvent(string payload, string? signatureHeader)
+    {
+        if (signatureHeader != ValidSignature)
+        {
+            throw new InvalidWebhookException("The webhook signature is not valid.");
+        }
+
+        return _sessions.TryGetValue(payload, out var session) && session.IsPaid ? session : null;
+    }
+
+    public string LastSessionId(int templateId) => _lastByTemplate[templateId];
+
+    public void Pay(string sessionId) =>
+        _sessions[sessionId] = _sessions[sessionId] with { Status = "complete", IsPaid = true };
+
+    public void Expire(string sessionId) =>
+        _sessions[sessionId] = _sessions[sessionId] with { Status = "expired" };
 }
 
 public sealed class TestClientIpStartupFilter : IStartupFilter

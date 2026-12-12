@@ -20,7 +20,7 @@ function Home() {
                 <div className="home__intro">
                     <h1 className="home__title">Design a circuit board in your browser, then sell it as a template.</h1>
                     <p className="home__lead">
-                        Place parts, route traces on 2 or 4 layers and save every change as a version.
+                        Place parts, route traces on multiple layers and save every change as a version.
                         Buyers get the finished board together with its whole version history.
                     </p>
                     <div className="home__actions">
@@ -41,8 +41,6 @@ function Home() {
                 <figure className="home__board">
                     <div className="home__board-bar">
                         <span className="home__board-name">Sensor breakout</span>
-                        <span className="home__chip mono">60 × 40 mm</span>
-                        <span className="home__chip mono">2 layers</span>
                         <span className="home__board-status">
                             <Check size={13} strokeWidth={2} aria-hidden="true" />
                             No routing issues
@@ -55,7 +53,7 @@ function Home() {
             </section>
 
             {templates && templates.length > 0 && (
-                <TemplateSlideshow templates={templates.slice(0, SLIDESHOW_COUNT)} />
+                <TemplateSlideshow templates={templates.slice(0, SLIDESHOW_COUNT)} loggedIn={!!user} />
             )}
 
             <LatestTemplates templates={templates} error={error} onRetry={retry} loggedIn={!!user} />

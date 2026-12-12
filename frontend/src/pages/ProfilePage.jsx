@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
 import AvatarCropModal from '../components/AvatarCropModal';
 import MyTemplatesSection from '../components/MyTemplatesSection';
+import PurchasedSection from '../components/PurchasedSection';
 import useMyTemplates from '../components/useMyTemplates';
 import { IMAGE_ACCEPT, uploadAvatar, validateImageFile } from '../services/imageService';
 import './ProfilePage.css';
@@ -97,7 +98,10 @@ export default function ProfilePage() {
 
             </aside>
 
-            <MyTemplatesSection templates={templates} setTemplates={setTemplates} error={templatesError} />
+            <div className="profile__main">
+                <MyTemplatesSection templates={templates} setTemplates={setTemplates} error={templatesError} />
+                <PurchasedSection />
+            </div>
 
             {file && (
                 <AvatarCropModal

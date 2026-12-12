@@ -1,6 +1,7 @@
 ﻿using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Repositories;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Services
 {
@@ -58,7 +59,7 @@ namespace PCBForge.backend.Services
             return newPath;
         }
         
-        public async Task SetVisibilityAsync(int id, bool isPublic, int userId)
+        public async Task SetVisibilityAsync(int id, bool isPublic, decimal? price, int userId)
         {
             var template = await _templateRepository.GetByIdAsync(id)
                 ?? throw new TemplateDoesNotExistException("Template does not exist.");
@@ -68,7 +69,24 @@ namespace PCBForge.backend.Services
                 throw new TemplateOwnedByOtherUserException("Template is owned by another user.");
             }
 
+            if (price is decimal newPrice && !TemplatePricing.IsValid(newPrice))
+            {
+                throw new InvalidTemplateException(TemplatePricing.InvalidPriceMessage);
+            }
+
+            var currentPrice = await _templateRepository.GetCurrentPriceAsync(id);
+            if (isPublic && price is null && currentPrice is null)
+            {
+                throw new InvalidTemplateException("Set a price before making the template public.");
+            }
+
+            if (price is decimal changedPrice && changedPrice != currentPrice)
+            {
+                await _templateRepository.AddPriceAsync(id, changedPrice);
+            }
+
             template.IsPublic = isPublic;
+            template.HiddenByAdmin = false;
             await _templateRepository.UpdateAsync(template);
         }
 
@@ -91,5 +109,6 @@ namespace PCBForge.backend.Services
             await _templateRepository.DeleteAsync(template);
             _imageService.Delete(previewPath);
         }
+
     }
 }

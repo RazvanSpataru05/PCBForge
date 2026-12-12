@@ -1,13 +1,14 @@
 const TURNSTILE = 'https://challenges.cloudflare.com'
+const STRIPE_JS = 'https://js.stripe.com https://*.js.stripe.com'
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' ${TURNSTILE}`,
-  `frame-src ${TURNSTILE}`,
+  `script-src 'self' ${TURNSTILE} ${STRIPE_JS}`,
+  `frame-src ${TURNSTILE} ${STRIPE_JS} https://hooks.stripe.com`,
   "style-src 'self'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.stripe.com",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://api.stripe.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

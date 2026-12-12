@@ -45,7 +45,12 @@ namespace PCBForge.backend.Repositories
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
                     IsPublic = t.IsPublic,
-                    VersionCount = t.Versions.Count
+                    VersionCount = t.Versions.Count,
+                    Price = t.TemplatePrices
+                            .OrderByDescending(p => p.ValidFrom)
+                            .ThenByDescending(p => p.Id)
+                            .Select(p => (decimal?)p.Price)
+                            .FirstOrDefault()
                 })
                 .ToListAsync();
         }
@@ -80,24 +85,40 @@ namespace PCBForge.backend.Repositories
 
         public async Task<List<PublicTemplateDto>> GetLatestPublicAsync(int count, int? userId)
         {
-            return await _context.Templates
-                .AsNoTracking()
-                .Where(t => t.IsPublic)
-                .OrderByDescending(t => t.CreatedAt)
-                .Take(count)
-                .Select(t => new PublicTemplateDto
+            var rows = await _context.Templates
+                 .AsNoTracking()
+                 .Where(t => t.IsPublic)
+                 .OrderByDescending(t => t.CreatedAt)
+                 .Take(count)
+                 .Select(t => new
+                 {
+                     Template = new PublicTemplateDto
+                     {
+                         Id = t.Id,
+                         Name = t.Name,
+                         Description = t.Description,
+                         PreviewImagePath = t.PreviewImagePath,
+                         AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
+                         CreatedAt = t.CreatedAt,
+                         IsOwner = userId != null && t.OwnerId == userId,
+                         VersionCount = t.Versions.Count,
+                         Price = t.TemplatePrices
+                         .OrderByDescending(p => p.ValidFrom)
+                         .ThenByDescending(p => p.Id)
+                         .Select(p => (decimal?)p.Price)
+                         .FirstOrDefault()
+                     },
+                     IsPurchased = userId != null
+                            && _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded")
+                 })
+                 .ToListAsync();
+
+            return rows
+                .Select(r => r.Template with
                 {
-                    Id = t.Id,
-                    Name = t.Name,
-                    Description = t.Description,
-                    PreviewImagePath = t.PreviewImagePath,
-                    AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
-                    CreatedAt = t.CreatedAt,
-                    CanOpen = userId != null && (t.OwnerId == userId
-                        || _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded")),
-                    VersionCount = t.Versions.Count
+                    CanOpen = userId != null && (r.Template.IsOwner || r.IsPurchased || r.Template.Price == 0)
                 })
-                .ToListAsync();
+                .ToList();
         }
 
         public async Task DeleteAsync(Template template)
@@ -110,6 +131,68 @@ namespace PCBForge.backend.Repositories
             await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
+        }
+
+        public async Task<decimal?> GetCurrentPriceAsync(int templateId)
+        {
+            return await _context.TemplatePrices
+                .AsNoTracking()
+                .Where(p => p.TemplateId == templateId)
+                .OrderByDescending(p => p.ValidFrom)
+                .ThenByDescending(p => p.Id)
+                .Select(p => (decimal?)p.Price)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task AddPriceAsync(int templateId, decimal price)
+        {
+            _context.TemplatePrices.Add(new TemplatePrice
+            {
+                TemplateId = templateId,
+                Price = price,
+                ValidFrom = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<MarketplaceTemplateDto?> GetMarketplaceDetailsAsync(int templateId, int userId)
+        {
+            var row = await _context.Templates
+                .AsNoTracking()
+                .Where(t => t.Id == templateId && (t.IsPublic || t.OwnerId == userId))
+                .Select(t => new
+                {
+                    Template = new MarketplaceTemplateDto
+                    {
+                        Id = t.Id,
+                        Name = t.Name,
+                        Description = t.Description,
+                        PreviewImagePath = t.PreviewImagePath,
+                        AuthorName = t.Owner.FirstName + " " + t.Owner.LastName.Substring(0, 1) + ".",
+                        CreatedAt = t.CreatedAt,
+                        VersionCount = t.Versions.Count,
+                        IsOwner = t.OwnerId == userId,
+                        IsPurchased = _context.Purchases.Any(p => p.TemplateId == t.Id && p.UserId == userId && p.Status == "succeeded"),
+                        Price = t.TemplatePrices
+                        .OrderByDescending(p => p.ValidFrom)
+                        .ThenByDescending(p => p.Id)
+                        .Select(p => (decimal?)p.Price)
+                        .FirstOrDefault()
+                    },
+                    t.IsPublic
+                })
+                .FirstOrDefaultAsync();
+
+            if (row is null)
+            {
+                return null;
+            }
+
+            var template = row.Template;
+            return template with
+            {
+                CanOpen = template.IsOwner || template.IsPurchased || (row.IsPublic && template.Price == 0)
+            };
         }
 
         public async Task<List<AdminTemplateDto>> GetAllForAdminAsync()
@@ -129,6 +212,7 @@ namespace PCBForge.backend.Repositories
                     VersionCount = t.Versions.Count,
                     CreatedAt = t.CreatedAt,
                     UpdatedAt = t.UpdatedAt,
+                    HiddenByAdmin = t.HiddenByAdmin
                 })
                 .ToListAsync();
         }

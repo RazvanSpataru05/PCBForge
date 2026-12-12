@@ -39,8 +39,8 @@ export const createTemplate = (dto) =>
 export const getLatestTemplates = (count = 12) =>
     send(`/api/templates/latest?count=${count}`);
 
-export const setTemplateVisibility = (id, isPublic) =>
-    send(`/api/templates/${id}/visibility`, { method: 'PUT', body: { isPublic } });
+export const setTemplateVisibility = (id, isPublic, price) =>
+    send(`/api/templates/${id}/visibility`, { method: 'PUT', body: { isPublic, price } });
 export const getMyTemplates = () =>
     send('/api/templates');
 
@@ -73,3 +73,18 @@ export const adminDeleteTemplate = (id) =>
 
 export const adminHideTemplate = (id) =>
     send(`/api/admin/templates/${id}/hide`, { method: 'PUT' });
+
+export const adminUnhideTemplate = (id) =>
+    send(`/api/admin/templates/${id}/unhide`, { method: 'PUT' });
+
+export const getMarketplaceTemplate = (id) =>
+    send(`/api/marketplace/templates/${id}`);
+
+export const startCheckout = (id) =>
+    send(`/api/marketplace/templates/${id}/checkout`, { method: 'POST' });
+
+export const getCheckoutStatus = (sessionId) =>
+    send(`/api/marketplace/checkout/${encodeURIComponent(sessionId)}`);
+
+export const getPurchases = () =>
+    send('/api/marketplace/purchases');
