@@ -111,5 +111,26 @@ namespace PCBForge.backend.Repositories
 
             await transaction.CommitAsync();
         }
+
+        public async Task<List<AdminTemplateDto>> GetAllForAdminAsync()
+        {
+            return await _context.Templates
+                .AsNoTracking()
+                .OrderByDescending(t => t.CreatedAt)
+                .Select(t => new AdminTemplateDto
+                {
+                    Id = t.Id,
+                    Name = t.Name,
+                    PreviewImagePath = t.PreviewImagePath,
+                    OwnerName = t.Owner.FirstName + " " + t.Owner.LastName,
+                    OwnerEmail = t.Owner.Email,
+                    IsPublic = t.IsPublic,
+                    IsSold = _context.Purchases.Any(p => p.TemplateId == t.Id),
+                    VersionCount = t.Versions.Count,
+                    CreatedAt = t.CreatedAt,
+                    UpdatedAt = t.UpdatedAt,
+                })
+                .ToListAsync();
+        }
     }
 }

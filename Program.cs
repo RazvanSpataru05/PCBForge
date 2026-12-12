@@ -25,6 +25,7 @@ builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 builder.Services.AddScoped<ITemplateVersionRepository, TemplateVersionRepository>();
 builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();
 
+builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<ICreateTemplateService, CreateTemplateService>();
 builder.Services.AddScoped<IUpdateTemplateService, UpdateTemplateService>();
 builder.Services.AddScoped<IGetTemplateService, GetTemplateService>();

@@ -62,3 +62,12 @@ export const deleteVersion = (templateId, versionId) =>
 
 export const deleteTemplate = (id) =>
     send(`/api/templates/${id}`, { method: 'DELETE' });
+
+export const getAdminTemplates = () =>
+    send('/api/admin/templates');
+
+export const adminDeleteTemplate = (id) =>
+    send(`/api/admin/templates/${id}`, { method: 'DELETE' });
+
+export const adminHideTemplate = (id) =>
+    send(`/api/admin/templates/${id}/hide`, { method: 'PUT' });

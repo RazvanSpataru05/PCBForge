@@ -176,7 +176,7 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                         onClick={() => setIsPublic((v) => !v)}
                     >
                         <span className="visibility-switch__track" aria-hidden="true" />
-                        {isPublic ? 'Public' : 'Private, '}
+                        {isPublic ? 'Public' : 'Private'}
                     </button>
                 </div>
 

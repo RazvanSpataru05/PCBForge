@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 
 import Layout from './components/Layout';
 
@@ -19,6 +20,7 @@ function App() {
                         <Route path="/editor/:templateId?" element={<EditorPage />} />
                         <Route path="/my-templates" element={<Navigate to="/profile" replace />} />
                         <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="/admin" element={<AdminPage />} />
 
                     </Route>
                     <Route path="/login" element={<LoginPage />} />

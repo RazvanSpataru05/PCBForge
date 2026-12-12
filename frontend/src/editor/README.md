@@ -29,6 +29,7 @@ Fișiere implicate:
 | `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
 | `../components/LayerReduceModal.jsx` | Confirmarea la trecerea de la 4 la 2 straturi |
 | `PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
+| `../components/EditTemplateModal.jsx` | Fereastra de editare din Profile: detalii, vizibilitate, ștergere versiuni și șablon |
 | `../services/footprints.js` | Geometria fiecărui footprint (corp și pad-uri, în mm), după numele din baza de date |
 | `backend/Data/Scripts/AddDevBoardsAndFixFootprints.sql` | Plăcile de dezvoltare, modulele și corecturile de footprint din catalog |
 
@@ -226,6 +227,13 @@ Pașii, în `ImageService.SaveTemplatePreviewAsync`:
 6. **Salvarea.** Imaginea e encodată ca **JPG cu calitate 80** (o imagine blurată nu are detalii fine, deci JPG-ul e mult mai mic decât PNG-ul) și scrisă în `App_Data/uploads/previews/<guid>.jpg`. Re-encodarea elimină și metadatele sau datele ascunse în fișierul original.
 
 După salvare, `UpdateTemplateService.UpdatePreviewAsync` pune calea nouă în `templates.preview_image_path` și abia apoi șterge fișierul vechi. Imaginea e servită de `GET /api/images/previews/<guid>.jpg`.
+
+### Versiunile și ștergerea din pagina Profile
+
+Creionul de pe cardul șablonului (`TemplateCard.jsx`) deschide `EditTemplateModal.jsx`. De acolo se pot schimba numele, descrierea și vizibilitatea, se pot șterge versiuni și se poate șterge tot șablonul.
+
+- **Ștergerea unei versiuni** e permisă doar pentru versiunile mai vechi. Ultima versiune nu se poate șterge din Profile, pentru că preview-ul trebuie refăcut din placa versiunii anterioare, iar captura se face numai în editor (mai sus). Butonul e dezactivat și trimite la editor. Nici singura versiune rămasă nu se poate șterge.
+- **Ștergerea șablonului** cere scrierea exactă a numelui. Serverul (`DELETE /api/templates/{id}`) verifică proprietarul și refuză cu 409 dacă șablonul a fost cumpărat vreodată. `TemplateRepository.DeleteAsync` șterge versiunile, prețurile și șablonul într-o singură tranzacție. Fișierul de preview e șters de pe disc abia după ce tranzacția a reușit, ca să nu rămână un șablon fără imagine dacă baza de date refuză ștergerea.
 
 Valoarea σ = 12 a fost aleasă comparând σ = 0, 8, 12 și 18 pe o placă reală: la 8 se mai disting traseele, la 18 nu se mai recunosc nici piesele.
 
