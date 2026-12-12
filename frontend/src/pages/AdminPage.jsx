@@ -112,22 +112,22 @@ export default function AdminPage() {
                                                 </span>
                                             </div>
                                         </th>
-                                        <td>
+                                        <td data-label="Owner">
                                             <span className="admin__owner">{t.ownerName}</span>
                                             <span className="admin__email">{t.ownerEmail}</span>
                                         </td>
-                                        <td className="admin__num">{t.versionCount}</td>
-                                        <td>
+                                        <td className="admin__num" data-label="Versions">{t.versionCount}</td>
+                                        <td data-label="Visibility">
                                             <span className={`admin__tag${t.isPublic ? ' admin__tag--on' : ''}`}>
                                                 {t.isPublic ? 'Public' : 'Private'}
                                             </span>
                                         </td>
-                                        <td>
+                                        <td data-label="Sales">
                                             <span className={`admin__tag${t.isSold ? ' admin__tag--on' : ''}`}>
                                                 {t.isSold ? 'Sold' : 'Not sold'}
                                             </span>
                                         </td>
-                                        <td className="admin__date">{formatDate(t.updatedAt)}</td>
+                                        <td className="admin__date" data-label="Updated">{formatDate(t.updatedAt)}</td>
                                         <td className="admin__actions">
                                             {confirmId === t.id ? (
                                                 <span className="admin__confirm">

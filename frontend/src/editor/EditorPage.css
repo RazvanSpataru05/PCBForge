@@ -724,7 +724,7 @@
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .app-main--fill {
         height: auto;
         overflow: visible;
@@ -734,6 +734,14 @@
         height: auto;
         flex-wrap: wrap;
         padding: 8px 12px;
+    }
+
+    .editor__bar-info {
+        flex-basis: 100%;
+    }
+
+    .editor__bar-status {
+        justify-content: flex-start;
     }
 
     .editor__body {

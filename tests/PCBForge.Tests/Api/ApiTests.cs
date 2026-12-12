@@ -1,0 +1,406 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using PCBForge.backend.Models;
+using PCBForge.backend.Models.DTOs;
+using PCBForge.Tests.Helpers;
+
+namespace PCBForge.Tests.Api;
+
+public class AuthApiTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public AuthApiTests(ApiFactory factory) => _factory = factory;
+
+    [Fact]
+    public async Task Register_then_login_returns_the_user_with_the_user_role()
+    {
+        var (client, email) = await Api.SignedInUser(_factory);
+
+        var me = await client.GetFromJsonAsync<UserResponseDto>("/api/auth/me");
+
+        Assert.Equal(email, me!.Email);
+        Assert.Equal("user", me.Role);
+    }
+
+    [Fact]
+    public async Task Login_sets_an_http_only_secure_cookie()
+    {
+        var client = _factory.NewClient();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginDto(email, Api.Password));
+
+        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Registering_the_same_email_twice_returns_409_even_with_different_case()
+    {
+        var client = _factory.NewClient();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+
+        var second = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email.ToUpperInvariant(), Api.Password));
+
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("short1!")]
+    [InlineData("alllowercase1!")]
+    [InlineData("ALLUPPERCASE1!")]
+    [InlineData("NoDigitsHere!")]
+    [InlineData("NoSymbols123")]
+    public async Task Weak_password_is_rejected_with_400(string password)
+    {
+        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register",
+            new RegisterDto("Test", "User", $"{Guid.NewGuid():N}@test.local", password));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("missing@tld")]
+    [InlineData("two@@test.local")]
+    [InlineData("spa ce@test.local")]
+    public async Task Invalid_email_is_rejected_with_400(string email)
+    {
+        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task One_letter_name_is_rejected_with_400()
+    {
+        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register",
+            new RegisterDto("A", "User", $"{Guid.NewGuid():N}@test.local", Api.Password));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_password_returns_401_and_no_cookie()
+    {
+        var (_, email) = await Api.SignedInUser(_factory);
+        var client = _factory.NewClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginDto(email, "Wrong1!x"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Password_hash_is_never_returned_by_the_api()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        var json = await client.GetStringAsync("/api/auth/me");
+
+        Assert.DoesNotContain("password", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("$2", json);
+    }
+
+    [Fact]
+    public async Task After_logout_the_session_no_longer_works()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        await client.PostAsync("/api/auth/logout", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Session_of_a_deleted_account_is_rejected()
+    {
+        var (client, email) = await Api.SignedInUser(_factory);
+        _factory.WithDb(db =>
+        {
+            db.Users.Remove(db.Users.Single(u => u.Email == email));
+            return db.SaveChanges();
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Forged_cookie_is_not_accepted()
+    {
+        var client = _factory.NewClient();
+        client.DefaultRequestHeaders.Add("Cookie", ".AspNetCore.Cookies=CfDJ8forgedvaluethatwasnotsignedbytheserver");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+}
+
+public class TemplatesApiTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public TemplatesApiTests(ApiFactory factory) => _factory = factory;
+
+    [Theory]
+    [InlineData("GET", "/api/templates")]
+    [InlineData("POST", "/api/templates/create")]
+    [InlineData("DELETE", "/api/templates/1")]
+    [InlineData("PUT", "/api/templates/1/visibility")]
+    [InlineData("GET", "/api/templates/1/versions")]
+    [InlineData("PUT", "/api/users/me/avatar")]
+    public async Task Protected_endpoints_return_401_without_login(string method, string url)
+    {
+        var response = await _factory.NewClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), url));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Public_home_list_and_component_catalog_work_without_login()
+    {
+        var client = _factory.NewClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/templates/latest")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/components")).StatusCode);
+    }
+
+    [Fact]
+    public async Task New_template_appears_in_my_list_with_one_version()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        var id = await Api.CreateTemplate(client, "My first board");
+
+        var list = await client.GetFromJsonAsync<List<TemplateListItemDto>>("/api/templates");
+        var item = Assert.Single(list!);
+        Assert.Equal(id, item.Id);
+        Assert.Equal(1, item.VersionCount);
+        Assert.False(item.IsPublic);
+    }
+
+    [Fact]
+    public async Task Template_with_an_invalid_board_is_rejected_with_400()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        var response = await client.PostAsJsonAsync("/api/templates/create", Api.NewTemplate("Bad rotation", rotation: 7));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("multiple of 15", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Same_template_name_twice_is_rejected_with_400()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        await Api.CreateTemplate(client, "Twin");
+
+        var response = await client.PostAsJsonAsync("/api/templates/create", Api.NewTemplate("twin"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Private_template_is_hidden_from_the_home_page_until_made_public()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        var name = $"Shown {Guid.NewGuid():N}"[..20];
+        var id = await Api.CreateTemplate(client, name);
+        var anonymous = _factory.NewClient();
+
+        var before = await anonymous.GetFromJsonAsync<List<PublicTemplateDto>>("/api/templates/latest?count=24");
+        await client.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true });
+        var after = await anonymous.GetFromJsonAsync<List<PublicTemplateDto>>("/api/templates/latest?count=24");
+
+        Assert.DoesNotContain(before!, t => t.Id == id);
+        var shown = Assert.Single(after!, t => t.Id == id);
+        Assert.False(shown.CanOpen);
+    }
+
+    [Fact]
+    public async Task Other_user_cannot_read_change_or_delete_my_template()
+    {
+        var (owner, _) = await Api.SignedInUser(_factory);
+        var (other, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(owner);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"/api/templates/{id}/versions")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"/api/templates/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"/api/templates/{id}/versions")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Owner_can_delete_a_template_and_it_is_gone_afterwards()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(client);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/templates/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync($"/api/templates/{id}")).StatusCode);
+        Assert.Equal(0, _factory.WithDb(db => db.TemplateVersions.Count(v => v.TemplateId == id)));
+    }
+
+    [Fact]
+    public async Task Version_flow_new_version_then_delete_it_and_the_last_one_stays()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(client);
+        var board = new { board = new { width = 60, height = 40, layers = 2 }, placedComponents = Array.Empty<object>() };
+
+        var created = await client.PostAsJsonAsync($"/api/templates/{id}/versions", board);
+        var versionId = await created.Content.ReadFromJsonAsync<int>();
+        var list = await client.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.Equal(["VERSION_1", "VERSION_2"], list!.Versions.Select(v => v.Name));
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/templates/{id}/versions/{versionId}")).StatusCode);
+        var last = list.Versions[0].Id;
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/templates/{id}/versions/{last}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Sold_template_is_locked_for_its_owner()
+    {
+        var (owner, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(owner);
+        var versionId = _factory.WithDb(db =>
+        {
+            var buyer = Seed.User(db);
+            Seed.Purchase(db, buyer, db.Templates.Single(t => t.Id == id));
+            return db.TemplateVersions.Single(v => v.TemplateId == id).Id;
+        });
+        var board = new { board = new { width = 60, height = 40, layers = 2 }, placedComponents = Array.Empty<object>() };
+
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync($"/api/templates/{id}/versions/{versionId}", board)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.DeleteAsync($"/api/templates/{id}")).StatusCode);
+        var versions = await owner.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
+        Assert.False(versions!.CanEdit);
+    }
+
+    [Fact]
+    public async Task Buyer_can_open_a_purchased_template_but_not_edit_it()
+    {
+        var (owner, _) = await Api.SignedInUser(_factory);
+        var (buyer, buyerEmail) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(owner);
+        _factory.WithDb(db =>
+        {
+            Seed.Purchase(db, db.Users.Single(u => u.Email == buyerEmail), db.Templates.Single(t => t.Id == id));
+            return 0;
+        });
+
+        var versions = await buyer.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
+
+        Assert.False(versions!.CanEdit);
+        Assert.Equal(HttpStatusCode.Forbidden, (await buyer.DeleteAsync($"/api/templates/{id}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/images/previews/..%2F..%2Fappsettings.json")]
+    [InlineData("/api/images/secrets/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")]
+    [InlineData("/api/images/previews/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")]
+    public async Task Image_endpoint_returns_404_for_unsafe_or_missing_files(string url)
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await _factory.NewClient().GetAsync(url)).StatusCode);
+    }
+}
+
+public class AdminApiTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public AdminApiTests(ApiFactory factory) => _factory = factory;
+
+    public static TheoryData<string, string> AdminEndpoints => new()
+    {
+        { "GET", "/api/admin/templates" },
+        { "DELETE", "/api/admin/templates/1" },
+        { "PUT", "/api/admin/templates/1/hide" },
+    };
+
+    [Theory]
+    [MemberData(nameof(AdminEndpoints))]
+    public async Task Admin_endpoints_return_401_without_login(string method, string url)
+    {
+        var response = await _factory.NewClient().SendAsync(new HttpRequestMessage(new HttpMethod(method), url));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(AdminEndpoints))]
+    public async Task Admin_endpoints_return_403_for_a_normal_user(string method, string url)
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), url));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_sees_every_template_with_its_owner()
+    {
+        var (user, userEmail) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(user);
+        var (admin, _) = await Api.SignedInUser(_factory, "admin");
+
+        var list = await admin.GetFromJsonAsync<List<AdminTemplateDto>>("/api/admin/templates");
+
+        var item = Assert.Single(list!, t => t.Id == id);
+        Assert.Equal(userEmail, item.OwnerEmail);
+    }
+
+    [Fact]
+    public async Task Admin_can_hide_and_delete_another_users_template()
+    {
+        var (user, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(user);
+        await user.PutAsJsonAsync($"/api/templates/{id}/visibility", new TemplateVisibilityDto { IsPublic = true });
+        var (admin, _) = await Api.SignedInUser(_factory, "admin");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/admin/templates/{id}/hide", null)).StatusCode);
+        Assert.False(_factory.WithDb(db => db.Templates.Single(t => t.Id == id).IsPublic));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/admin/templates/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync($"/api/admin/templates/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_cannot_delete_a_sold_template_but_can_hide_it()
+    {
+        var (user, _) = await Api.SignedInUser(_factory);
+        var id = await Api.CreateTemplate(user);
+        _factory.WithDb(db =>
+        {
+            Seed.Purchase(db, Seed.User(db), db.Templates.Single(t => t.Id == id));
+            return 0;
+        });
+        var (admin, _) = await Api.SignedInUser(_factory, "admin");
+
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/admin/templates/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/admin/templates/{id}/hide", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_cookie_stops_working_as_soon_as_the_role_is_removed_in_the_database()
+    {
+        var (admin, email) = await Api.SignedInUser(_factory, "admin");
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/templates")).StatusCode);
+
+        _factory.WithDb(db =>
+        {
+            db.Users.Single(u => u.Email == email).RoleId = Seed.Role(db, "user").Id;
+            return db.SaveChanges();
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/admin/templates")).StatusCode);
+    }
+}

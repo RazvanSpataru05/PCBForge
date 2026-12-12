@@ -239,18 +239,28 @@
     outline-offset: 1px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
     .bom {
-        position: static;
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
         width: auto;
+        max-height: 75dvh;
         border-left: none;
         border-top: 1px solid var(--c-line);
-        box-shadow: none;
-        animation: none;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -8px 24px color-mix(in srgb, var(--c-void) 55%, transparent);
+        animation-name: bom-slide-up;
     }
+}
 
-    .bom__scroll {
-        overflow: visible;
+@keyframes bom-slide-up {
+    from {
+        transform: translateY(24px);
+        opacity: 0;
     }
 }
 

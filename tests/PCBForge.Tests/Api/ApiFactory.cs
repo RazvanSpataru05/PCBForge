@@ -1,0 +1,114 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using PCBForge.backend.Data;
+using PCBForge.backend.Models.DTOs;
+using PCBForge.Tests.Helpers;
+
+namespace PCBForge.Tests.Api;
+
+public sealed class ApiFactory : WebApplicationFactory<Program>
+{
+    private readonly SqliteConnection _connection = TestDatabase.Open();
+    private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "pcbforge-api-tests", Guid.NewGuid().ToString("N"));
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=unused");
+        Directory.CreateDirectory(_contentRoot);
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
+            services.AddDbContext<AppDbContext>(options => TestDatabase.Configure(options, _connection));
+        });
+        builder.UseContentRoot(_contentRoot);
+    }
+
+    public void EnsureDatabase()
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (db.Database.EnsureCreated())
+        {
+            Seed.Role(db, "user");
+            Seed.Role(db, "admin");
+        }
+    }
+
+    public T WithDb<T>(Func<AppDbContext, T> action)
+    {
+        using var scope = Services.CreateScope();
+        return action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    public HttpClient NewClient()
+    {
+        EnsureDatabase();
+        return CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = true,
+        });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing) return;
+        _connection.Dispose();
+        try { Directory.Delete(_contentRoot, true); } catch (IOException) { }
+    }
+}
+
+public static class Api
+{
+    public const string Password = "Secret1!x";
+
+    public static async Task<(HttpClient Client, string Email)> SignedInUser(ApiFactory factory, string role = "user")
+    {
+        var client = factory.NewClient();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        var register = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Password));
+        register.EnsureSuccessStatusCode();
+
+        if (role != "user")
+        {
+            factory.WithDb(db =>
+            {
+                var user = db.Users.Single(u => u.Email == email);
+                user.RoleId = Seed.Role(db, role).Id;
+                return db.SaveChanges();
+            });
+        }
+
+        var login = await client.PostAsJsonAsync("/api/auth/login", new LoginDto(email, Password));
+        login.EnsureSuccessStatusCode();
+        return (client, email);
+    }
+
+    public static object NewTemplate(string name, int rotation = 0) => new
+    {
+        name,
+        description = "Created by a test",
+        board = new { width = 60, height = 40, layers = 2 },
+        placedComponents = Array.Empty<object>(),
+        traces = Array.Empty<object>(),
+        vias = new[] { new { id = "v1", x = 5, y = 5, from = "top", to = "bottom", diameter = 0.6, drill = 0.3 } },
+        texts = new[] { new { id = "x1", content = "V1", x = 2, y = 2, rotation, size = 1, side = "top" } },
+    };
+
+    public static async Task<int> CreateTemplate(HttpClient client, string? name = null)
+    {
+        var response = await client.PostAsJsonAsync("/api/templates/create", NewTemplate(name ?? $"Board {Guid.NewGuid():N}"[..16]));
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<int>();
+    }
+}

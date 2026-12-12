@@ -46,7 +46,7 @@ Fișiere implicate:
 - **Etichetele cotelor** („100.00 mm”) sunt elemente HTML poziționate cu aceeași transformare, ca textul să rămână clar la orice zoom.
 - **Dimensiunea plăcii** se schimbă din panoul Board. Valoarea se rotunjește la 0.5 mm și se limitează la 10–500 mm (backend-ul acceptă 1–500). Dacă placa se micșorează și unele piese rămân în afară, ele devin roșii și salvarea e blocată, ca la plasare.
 - **Încadrarea**: la deschidere și la schimbarea dimensiunii **plăcii**, camera încadrează placa plus toate piesele (inclusiv cele ieșite din placă), cu 14 mm margine. `FitToBoard` ține minte pentru ce dimensiune a încadrat ultima dată (`fittedRef`) și nu mai repetă încadrarea când se schimbă doar mărimea canvas-ului. Așa zoom-ul și poziția rămân cum le-ai lăsat când schimbi unealta sau redimensionezi fereastra. Încadrarea așteaptă ca `OrbitControls` să existe, pentru că altfel ținta controalelor ar rămâne în (0, 0) și camera ar privi oblic.
-- **Biblioteca de componente** e un panou suprapus peste marginea stângă a canvas-ului (`position: absolute`), nu o coloană din grid. Deschiderea sau închiderea ei nu schimbă mărimea canvas-ului, deci scena nu se redimensionează și nu „sare”. La încadrare, `coveredLeft` măsoară cât din canvas acoperă panoul, iar placa e centrată în zona rămasă vizibilă. Pe ecrane sub 760 px biblioteca rămâne în flux, deasupra canvas-ului.
+- **Biblioteca de componente** e un panou suprapus peste marginea stângă a canvas-ului (`position: absolute`), nu o coloană din grid. Deschiderea sau închiderea ei nu schimbă mărimea canvas-ului, deci scena nu se redimensionează și nu „sare”. La încadrare, `coveredLeft` măsoară cât din canvas acoperă panoul, iar placa e centrată în zona rămasă vizibilă. Pe ecrane sub 900 px biblioteca rămâne în flux, deasupra canvas-ului, iar editorul trece pe o singură coloană. Pragul era 760 px, dar pe o tabletă în portret (768 px) biblioteca acoperea jumătate din canvas.
 
 ## 1. Sistemul de coordonate
 
@@ -284,6 +284,8 @@ Bonul e un `<table>` HTML, pentru că un BOM e prin natura lui un tabel: coloane
 
 Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via sau un text, ca să rămână vizibile proprietățile elementului selectat.
 
+Pe desktop bonul e un panou suprapus peste marginea dreaptă a canvas-ului. Sub 900 px, unde editorul are o singură coloană și se derulează vertical, bonul ar fi apărut sub canvas, în afara ecranului. Acolo devine un panou fix care urcă de jos (cel mult 75% din înălțime, cu derulare proprie), deci se vede imediat după apăsarea butonului.
+
 **De unde vin datele.** BOM-ul se calculează în browser (`buildBom` din `bom.js`), din piesele aflate în acel moment în editor, deci include și modificările nesalvate. Prețul pe bucată vine de la `/api/components`, câmpul `price`: prețul cu cea mai recentă dată `valid_from` care nu e în viitor. Nu se salvează nicăieri: vechea tabelă `bom_items` a fost ștearsă (`backend/Data/Scripts/DropBomItems.sql`), pentru că BOM-ul se calculează mereu din placă.
 
 **Calculul.**
@@ -295,7 +297,19 @@ Panoul se închide singur când selectezi pe placă o piesă, un traseu, un via 
 
 **Cine îl vede.** Oricine are șablonul deschis în editor. Un șablon salvat se încarcă prin endpoint-ul de versiuni, care acceptă doar autorul și utilizatorii care l-au cumpărat (`GetReadableTemplateAsync` din `TemplateVersionService`). Cine nu a cumpărat șablonul nu îl poate deschide, deci nu îi vede nici BOM-ul.
 
-## 17. Limitări cunoscute
+## 17. Teste
+
+Logica pură a editorului (fără React și fără three.js) are teste cu Vitest. Se rulează cu `npm test` din `frontend/`.
+
+| Fișier | Ce verifică |
+|---|---|
+| [placementGeometry.test.js](placementGeometry.test.js) | grila de 0.5 mm, limita de ±90°, courtyard-ul, SAT (suprapunere reală, atingere pe muchie care nu e conflict, piesă rotită care stă în colțul liber), piese ieșite de pe placă |
+| [routingGeometry.test.js](routingGeometry.test.js) | `route45`, `simplifyPath`, clearance între rețele diferite, aceeași rețea permisă, straturi diferite permise, straturi interioare pe 2 straturi, text peste via, `hitAnchor` pe via/pad/traseu, ce se șterge la trecerea de la 4 la 2 straturi |
+| [boardData.test.js](boardData.test.js) | designatori, BOM grupat cu intervale (`R1–R3`), totaluri în cenți, dimensiunea plăcii, tipurile de via, validarea imaginii înainte de upload |
+
+Testele pentru validarea făcută de server (`BoardDataService`) sunt în proiectul [tests/PCBForge.Tests](../../../tests/PCBForge.Tests).
+
+## 18. Limitări cunoscute
 
 - Verificările geometrice (suprapuneri, clearance) se fac doar în browser. Serverul validează formatul, dar **nu** și geometria. Un client modificat ar putea salva componente suprapuse sau trasee prea apropiate.
 - Courtyard-ul e un dreptunghi, deci pentru componente rotunde sau în formă de L e puțin mai mare decât forma reală. Pentru un editor de proiect e o aproximare acceptabilă.
