@@ -1,3 +1,5 @@
+import { secureFetch } from './csrf';
+
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg'];
 export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,image/png,image/jpeg';
@@ -16,7 +18,7 @@ export function validateImageFile(file) {
 }
 
 async function sendForm(url, form, method = 'PUT') {
-    const response = await fetch(url, { method, credentials: 'include', body: form });
+    const response = await secureFetch(url, { method, body: form });
 
     if (response.ok) {
         return response.status === 204 ? null : response.json();

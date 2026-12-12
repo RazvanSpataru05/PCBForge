@@ -1,7 +1,8 @@
+import { secureFetch } from './csrf';
+
 async function send(url, { method = 'GET', body } = {}) {
-    const response = await fetch(url, {
+    const response = await secureFetch(url, {
         method,
-        credentials: 'include',
         headers: body ? { 'Content-Type': 'application/json' } : undefined,
         body: body ? JSON.stringify(body) : undefined,
     });
@@ -21,6 +22,7 @@ async function send(url, { method = 'GET', body } = {}) {
     try {
         const obj = JSON.parse(text);
         if (obj?.errors) message = Object.values(obj.errors)[0][0];
+        else if (obj?.message) message = obj.message;
         else if (obj?.title) message = obj.title;
     } catch {
         // plain-text error message from the server, already in `message`

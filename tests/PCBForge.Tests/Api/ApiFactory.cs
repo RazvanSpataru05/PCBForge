@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -51,12 +52,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public HttpClient NewClient()
     {
         EnsureDatabase();
-        return CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false,
-            HandleCookies = true,
-        });
+        return CreateDefaultClient(new Uri("https://localhost"), new CsrfHandler(), new CookieContainerHandler());
+    }
+
+    public HttpClient NewClientWithoutCsrf()
+    {
+        EnsureDatabase();
+        return CreateDefaultClient(new Uri("https://localhost"), new CookieContainerHandler());
     }
 
     protected override void Dispose(bool disposing)
@@ -66,6 +68,27 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         _connection.Dispose();
         try { Directory.Delete(_contentRoot, true); } catch (IOException) { }
     }
+}
+
+public sealed class CsrfHandler : DelegatingHandler
+{
+    public const string HeaderName = "X-XSRF-TOKEN";
+    private static readonly HashSet<HttpMethod> SafeMethods = [HttpMethod.Get, HttpMethod.Head, HttpMethod.Options];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (!SafeMethods.Contains(request.Method) && !request.Headers.Contains(HeaderName))
+        {
+            var tokenRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(request.RequestUri!, "/api/auth/csrf"));
+            using var tokenResponse = await base.SendAsync(tokenRequest, cancellationToken);
+            tokenResponse.EnsureSuccessStatusCode();
+            var body = await tokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken);
+            request.Headers.Add(HeaderName, body!.Token);
+        }
+        return await base.SendAsync(request, cancellationToken);
+    }
+
+    private sealed record CsrfTokenResponse(string Token);
 }
 
 public static class Api

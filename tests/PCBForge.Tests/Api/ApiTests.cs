@@ -404,3 +404,146 @@ public class AdminApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync("/api/admin/templates")).StatusCode);
     }
 }
+
+public class CsrfApiTests : IClassFixture<ApiFactory>
+{
+    private readonly ApiFactory _factory;
+
+    public CsrfApiTests(ApiFactory factory) => _factory = factory;
+
+    private static async Task<string> Token(HttpClient client)
+    {
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        return body.GetProperty("token").GetString()!;
+    }
+
+    private static HttpRequestMessage Post(string url, object body, string? token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        if (token != null) request.Headers.Add(CsrfHandler.HeaderName, token);
+        return request;
+    }
+
+    private async Task<HttpClient> SignedInWithoutHandler()
+    {
+        var client = _factory.NewClientWithoutCsrf();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        (await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password), await Token(client)))).EnsureSuccessStatusCode();
+        (await client.SendAsync(Post("/api/auth/login", new LoginDto(email, Api.Password), await Token(client)))).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    [Fact]
+    public async Task Token_endpoint_returns_a_token_and_sets_a_strict_http_only_cookie()
+    {
+        var response = await _factory.NewClientWithoutCsrf().GetAsync("/api/auth/csrf");
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("token").GetString()));
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(body.GetProperty("token").GetString()!, cookie);
+    }
+
+    [Fact]
+    public async Task Request_without_the_token_header_is_rejected_and_changes_nothing()
+    {
+        var client = await SignedInWithoutHandler();
+
+        var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("No token"), null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, _factory.WithDb(db => db.Templates.Count(t => t.Name == "No token")));
+    }
+
+    [Fact]
+    public async Task Request_with_a_valid_token_goes_through()
+    {
+        var client = await SignedInWithoutHandler();
+
+        var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("With token"), await Token(client)));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_taken_from_another_session_is_rejected()
+    {
+        var victim = await SignedInWithoutHandler();
+        var attacker = await SignedInWithoutHandler();
+        var attackerToken = await Token(attacker);
+
+        var response = await victim.SendAsync(Post("/api/templates/create", Api.NewTemplate("Forged"), attackerToken));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Made_up_token_is_rejected()
+    {
+        var client = await SignedInWithoutHandler();
+
+        var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("Made up"), "CfDJ8-not-a-real-token"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_from_before_login_stops_working_after_login()
+    {
+        var client = _factory.NewClientWithoutCsrf();
+        var email = $"{Guid.NewGuid():N}@test.local";
+        var anonymousToken = await Token(client);
+        await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password), anonymousToken));
+        await client.SendAsync(Post("/api/auth/login", new LoginDto(email, Api.Password), anonymousToken));
+
+        var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("Old token"), anonymousToken));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_without_a_token_is_rejected()
+    {
+        var client = _factory.NewClientWithoutCsrf();
+
+        var response = await client.SendAsync(Post("/api/auth/login", new LoginDto("someone@test.local", Api.Password), null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task Token_rejection_has_its_own_error_code_so_the_frontend_can_retry()
+    {
+        var client = await SignedInWithoutHandler();
+
+        var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("Error code"), null));
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("csrf_token_invalid", body.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("message").GetString()));
+    }
+
+    [Fact]
+    public async Task Normal_validation_errors_do_not_use_the_token_error_code()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+
+        var response = await client.PostAsJsonAsync("/api/templates/create", Api.NewTemplate("Bad", rotation: 7));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain("csrf_token_invalid", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Read_only_requests_do_not_need_a_token()
+    {
+        var client = await SignedInWithoutHandler();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/templates")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+    }
+}

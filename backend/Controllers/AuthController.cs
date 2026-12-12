@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Antiforgery;
 using System.Security.Claims;
 
 namespace PCBForge.backend.Controllers
@@ -15,13 +16,23 @@ namespace PCBForge.backend.Controllers
     {
         private readonly IAuthService _authService;
         private readonly IProfileService _profileService;
+        private readonly IAntiforgery _antiforgery;
 
         public AuthController(
             IAuthService authService,
-            IProfileService profileService)
+            IProfileService profileService,
+            IAntiforgery antiforgery)
         {
             _authService = authService;
             _profileService = profileService;
+            _antiforgery = antiforgery;
+        }
+
+        [HttpGet("csrf")]
+        public IActionResult Csrf()
+        {
+            var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
+            return Ok(new { token = tokens.RequestToken });
         }
 
         [HttpPost("register")]

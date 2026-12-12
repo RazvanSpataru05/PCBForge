@@ -1,6 +1,7 @@
+import { resetCsrfToken, secureFetch } from './csrf';
+
 async function request(url, options = {}) {
-    const response = await fetch(url, {
-        credentials: 'include',
+    const response = await secureFetch(url, {
         headers: { 'Content-Type': 'application/json' },
         ...options,
     });
@@ -22,11 +23,19 @@ async function request(url, options = {}) {
 export const register = (dto) =>
     request('/api/auth/register', { method: 'POST', body: JSON.stringify(dto) });
 
-export const login = (dto) =>
-    request('/api/auth/login', { method: 'POST', body: JSON.stringify(dto) });
+export async function login(dto) {
+    const user = await request('/api/auth/login', { method: 'POST', body: JSON.stringify(dto) });
+    resetCsrfToken();
+    return user;
+}
 
-export const logout = () =>
-    request('/api/auth/logout', { method: 'POST' });
+export async function logout() {
+    try {
+        return await request('/api/auth/logout', { method: 'POST' });
+    } finally {
+        resetCsrfToken();
+    }
+}
 
 export const getMe = () =>
     request('/api/auth/me');

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PCBForge.backend.Data;
 using PCBForge.backend.Repositories;
 using PCBForge.backend.Services;
+using PCBForge.backend.Filters;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options =>
@@ -59,7 +60,17 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
-builder.Services.AddControllers();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-XSRF-TOKEN";
+    options.Cookie.Name = "PCBForge.Antiforgery";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+});
+
+builder.Services.AddControllers(options =>
+        options.Filters.Add<AntiforgeryValidationFilter>());
 
 var app = builder.Build();
 
