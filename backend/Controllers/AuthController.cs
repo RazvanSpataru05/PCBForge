@@ -4,9 +4,11 @@ using PCBForge.backend.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Antiforgery;
 using System.Security.Claims;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
 {
@@ -36,6 +38,7 @@ namespace PCBForge.backend.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
             try
@@ -58,6 +61,7 @@ namespace PCBForge.backend.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Login(LoginDto dto)
         {
             try

@@ -121,3 +121,15 @@ describe('secureFetch', () => {
         expect(calls()[1]).toEqual({ url: '/a', token: undefined });
     });
 });
+
+describe('rate limiting', () => {
+    it('does not retry a request that was refused for being too frequent', async () => {
+        handler = () => json({ code: 'rate_limited', message: 'Too many requests. Try again in 30 seconds.', retryAfterSeconds: 30 }, 429);
+
+        const response = await secureFetch('/api/auth/login', { method: 'POST' });
+
+        expect(response.status).toBe(429);
+        expect((await response.json()).message).toBe('Too many requests. Try again in 30 seconds.');
+        expect(calls().filter((c) => c.url === '/api/auth/login')).toHaveLength(1);
+    });
+});

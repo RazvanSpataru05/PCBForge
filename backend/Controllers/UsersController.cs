@@ -1,10 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Routing.Constraints;
+using Microsoft.AspNetCore.RateLimiting;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
 using System.Security.Claims;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
 {
@@ -21,6 +22,7 @@ namespace PCBForge.backend.Controllers
         }
 
         [HttpPut("me/avatar")]
+        [EnableRateLimiting(RateLimitPolicies.Uploads)]
         [RequestSizeLimit(ImageService.MaxRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]
         public async Task<IActionResult> UploadAvatar(IFormFile file, [FromForm] AvatarCropDto crop)

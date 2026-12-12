@@ -1,10 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
-using System.Reflection.Metadata;
 using System.Security.Claims;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
 {
@@ -93,6 +94,7 @@ namespace PCBForge.backend.Controllers
         }
 
         [HttpPut("{id}/preview")]
+        [EnableRateLimiting(RateLimitPolicies.Uploads)]
         [RequestSizeLimit(ImageService.MaxRequestSize)]
         [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]
         public async Task<IActionResult> UploadPreview(int id, IFormFile file)

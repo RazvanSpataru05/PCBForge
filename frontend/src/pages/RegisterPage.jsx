@@ -32,7 +32,7 @@ function RegisterPage() {
         } catch (err) {
             if (err.status === 400 && err.errors) {
                 setError(Object.values(err.errors).flat());
-            } else if (err.status === 409) {
+            } else if (err.status === 409 || err.status === 429) {
                 setError([err.message]);
             } else {
                 setError(['Something went wrong. Please try again']);

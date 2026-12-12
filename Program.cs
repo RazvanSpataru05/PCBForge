@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.HttpOverrides;
 using PCBForge.backend.Data;
 using PCBForge.backend.Repositories;
 using PCBForge.backend.Services;
 using PCBForge.backend.Filters;
+using PCBForge.backend.Utils;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options =>
@@ -59,6 +61,11 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.Configure<ForwardedHeadersOptions>(options => 
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
+    ForwardedHeaders.XForwardedProto);
+
+builder.Services.AddAppRateLimiting(builder.Configuration);
 
 builder.Services.AddAntiforgery(options =>
 {
@@ -73,6 +80,7 @@ builder.Services.AddControllers(options =>
         options.Filters.Add<AntiforgeryValidationFilter>());
 
 var app = builder.Build();
+app.UseForwardedHeaders();
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))
@@ -90,6 +98,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 

@@ -1,5 +1,8 @@
+using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Data.Sqlite;
@@ -13,7 +16,7 @@ using PCBForge.Tests.Helpers;
 
 namespace PCBForge.Tests.Api;
 
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = TestDatabase.Open();
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "pcbforge-api-tests", Guid.NewGuid().ToString("N"));
@@ -22,15 +25,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", "Host=unused");
+        foreach (var (rule, limit) in RateLimits())
+        {
+            builder.UseSetting($"RateLimiting:{rule}:PermitLimit", limit.ToString());
+            builder.UseSetting($"RateLimiting:{rule}:WindowSeconds", "60");
+        }
         Directory.CreateDirectory(_contentRoot);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => TestDatabase.Configure(options, _connection));
+            services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>();
         });
         builder.UseContentRoot(_contentRoot);
     }
+
+    protected virtual IEnumerable<(string Rule, int Limit)> RateLimits() =>
+    [
+        ("Auth", 100_000),
+        ("Uploads", 100_000),
+        ("Writes", 100_000),
+        ("Global", 100_000),
+    ];
 
     public void EnsureDatabase()
     {
@@ -70,6 +87,39 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 }
 
+public sealed class RateLimitedApiFactory : ApiFactory
+{
+    public const int AuthLimit = 3;
+    public const int UploadLimit = 2;
+    public const int WriteLimit = 5;
+    public const int GlobalLimit = 30;
+
+    protected override IEnumerable<(string Rule, int Limit)> RateLimits() =>
+    [
+        ("Auth", AuthLimit),
+        ("Uploads", UploadLimit),
+        ("Writes", WriteLimit),
+        ("Global", GlobalLimit),
+    ];
+}
+
+public sealed class TestClientIpStartupFilter : IStartupFilter
+{
+    public const string HeaderName = "X-Test-Client-Ip";
+    public const string DefaultIp = "10.0.0.1";
+
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use(async (context, nextMiddleware) =>
+        {
+            var ip = context.Request.Headers[HeaderName].FirstOrDefault() ?? DefaultIp;
+            context.Connection.RemoteIpAddress = IPAddress.Parse(ip);
+            await nextMiddleware();
+        });
+        next(app);
+    };
+}
+
 public sealed class CsrfHandler : DelegatingHandler
 {
     public const string HeaderName = "X-XSRF-TOKEN";
@@ -80,6 +130,10 @@ public sealed class CsrfHandler : DelegatingHandler
         if (!SafeMethods.Contains(request.Method) && !request.Headers.Contains(HeaderName))
         {
             var tokenRequest = new HttpRequestMessage(HttpMethod.Get, new Uri(request.RequestUri!, "/api/auth/csrf"));
+            if (request.Headers.TryGetValues(TestClientIpStartupFilter.HeaderName, out var ip))
+            {
+                tokenRequest.Headers.Add(TestClientIpStartupFilter.HeaderName, ip);
+            }
             using var tokenResponse = await base.SendAsync(tokenRequest, cancellationToken);
             tokenResponse.EnsureSuccessStatusCode();
             var body = await tokenResponse.Content.ReadFromJsonAsync<CsrfTokenResponse>(cancellationToken);
