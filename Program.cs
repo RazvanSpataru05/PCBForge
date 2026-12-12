@@ -73,6 +73,15 @@ builder.Services.AddControllers(options =>
         options.Filters.Add<AntiforgeryValidationFilter>());
 
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+    }
+    await next();
+});
 
 if (app.Environment.IsDevelopment())
 {

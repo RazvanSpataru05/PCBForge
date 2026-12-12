@@ -547,3 +547,77 @@ public class CsrfApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
     }
 }
+
+public class XssApiTests : IClassFixture<ApiFactory>
+{
+    private const string Payload = "<img src=x onerror=\"alert(1)\"><script>alert(1)</script>";
+
+    private readonly ApiFactory _factory;
+
+    public XssApiTests(ApiFactory factory) => _factory = factory;
+
+    public static TheoryData<string> ApiUrls => new()
+    {
+        "/api/templates/latest",
+        "/api/components",
+        "/api/auth/me",
+        "/api/auth/csrf",
+        "/api/images/previews/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+        "/api/does-not-exist",
+    };
+
+    [Theory]
+    [MemberData(nameof(ApiUrls))]
+    public async Task Every_api_response_forbids_content_sniffing_and_running_anything(string url)
+    {
+        var response = await _factory.NewClient().GetAsync(url);
+
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
+        var csp = Assert.Single(response.Headers.GetValues("Content-Security-Policy"));
+        Assert.Contains("default-src 'none'", csp);
+        Assert.Contains("frame-ancestors 'none'", csp);
+    }
+
+    [Fact]
+    public async Task Html_in_template_fields_is_stored_as_is_and_returned_only_as_json()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        var create = await client.PostAsJsonAsync("/api/templates/create", new
+        {
+            name = "XSS " + Payload,
+            description = Payload,
+            board = new { width = 60, height = 40, layers = 2 },
+            placedComponents = Array.Empty<object>(),
+        });
+        create.EnsureSuccessStatusCode();
+
+        var response = await client.GetAsync("/api/templates");
+
+        Assert.Equal("application/json", response.Content.Headers.ContentType!.MediaType);
+        var list = await response.Content.ReadFromJsonAsync<List<TemplateListItemDto>>();
+        var item = Assert.Single(list!);
+        Assert.Equal("XSS " + Payload, item.Name);
+        Assert.Equal(Payload, item.Description);
+    }
+
+    [Fact]
+    public async Task Error_messages_that_repeat_user_input_are_sent_as_json_or_plain_text_never_html()
+    {
+        var (client, _) = await Api.SignedInUser(_factory);
+        await Api.CreateTemplate(client, Payload[..40]);
+
+        var response = await client.PostAsJsonAsync("/api/templates/create", Api.NewTemplate(Payload[..40]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.NotEqual("text/html", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
+    }
+
+    [Fact]
+    public async Task Responses_outside_the_api_do_not_get_the_strict_api_policy()
+    {
+        var response = await _factory.NewClient().GetAsync("/swagger/index.html");
+
+        Assert.False(response.Headers.Contains("Content-Security-Policy"));
+    }
+}
