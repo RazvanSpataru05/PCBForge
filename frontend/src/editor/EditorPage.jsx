@@ -44,6 +44,7 @@ import BomReceipt from '../components/BomReceipt';
 import ToolRail from './ToolRail';
 import { Check, Eye, ReceiptEuro, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
+import usePageMeta from '../components/usePageMeta';
 
 const NUDGE_KEYS = {
     ArrowLeft: [-1, 0],
@@ -69,6 +70,7 @@ const wrapRotation = (r) => (r > 180 ? r - 360 : r <= -180 ? r + 360 : r);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function EditorPage() {
+    usePageMeta({ title: 'Editor' });
     const { templateId } = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
     const requestedVersionId = Number(searchParams.get('version')) || null;

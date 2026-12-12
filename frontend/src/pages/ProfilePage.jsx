@@ -9,8 +9,10 @@ import PurchasedSection from '../components/PurchasedSection';
 import useMyTemplates from '../components/useMyTemplates';
 import { IMAGE_ACCEPT, uploadAvatar, validateImageFile } from '../services/imageService';
 import './ProfilePage.css';
+import usePageMeta from '../components/usePageMeta';
 
 export default function ProfilePage() {
+    usePageMeta({ title: 'Profile' });
     const { user, loading, updateUser } = useAuth();
     const inputRef = useRef(null);
     const [file, setFile] = useState(null);

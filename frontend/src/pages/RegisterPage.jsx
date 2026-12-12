@@ -4,10 +4,12 @@ import { register } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import TurnstileWidget from '../components/TurnstileWidget';
+import usePageMeta from '../components/usePageMeta';
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 function RegisterPage() {
+    usePageMeta({ title: 'Create an account', description: 'Create a free PCB Forge account to design circuit boards in your browser, keep every version and sell finished boards as templates.', path: '/register', indexable: true });
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');

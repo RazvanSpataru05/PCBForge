@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
+import usePageMeta from '../components/usePageMeta';
 
 function LoginPage() {
+    usePageMeta({ title: 'Log in', description: 'Log in to PCB Forge to open your circuit board designs, their versions and the templates you bought.', path: '/login', indexable: true });
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');

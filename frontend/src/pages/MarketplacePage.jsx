@@ -8,6 +8,7 @@ import { loadStripe } from '../services/stripe';
 import { getMarketplaceTemplate, startCheckout } from '../services/templateService';
 import { versionLabel } from '../services/versionLabel';
 import './MarketplacePage.css';
+import usePageMeta from '../components/usePageMeta';
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 
@@ -125,6 +126,7 @@ export default function MarketplacePage() {
     const { user, loading } = useAuth();
     const [template, setTemplate] = useState(null);
     const [error, setError] = useState(null);
+    usePageMeta({ title: template?.name ?? 'Marketplace' });
 
     useEffect(() => {
         if (!user) return undefined;

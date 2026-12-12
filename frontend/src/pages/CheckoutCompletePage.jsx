@@ -4,11 +4,13 @@ import { Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getCheckoutStatus } from '../services/templateService';
 import './MarketplacePage.css';
+import usePageMeta from '../components/usePageMeta';
 
 const POLL_MS = 2000;
 const MAX_TRIES = 15;
 
 export default function CheckoutCompletePage() {
+    usePageMeta({ title: 'Payment' });
     const [params] = useSearchParams();
     const sessionId = params.get('session_id');
     const { user, loading } = useAuth();

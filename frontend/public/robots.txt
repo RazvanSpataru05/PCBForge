@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /editor
+Disallow: /profile
+Disallow: /admin
+Disallow: /marketplace/
+Disallow: /checkout/
+
+Sitemap: https://pcbforge.duckdns.org/sitemap.xml

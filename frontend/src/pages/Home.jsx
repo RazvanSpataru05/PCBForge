@@ -6,11 +6,13 @@ import LatestTemplates from '../components/LatestTemplates';
 import TemplateSlideshow from '../components/TemplateSlideshow';
 import useLatestTemplates from '../components/useLatestTemplates';
 import './Home.css';
+import usePageMeta from '../components/usePageMeta';
 
 const LATEST_COUNT = 24;
 const SLIDESHOW_COUNT = 5;
 
 function Home() {
+    usePageMeta({ path: '/', indexable: true });
     const { user } = useAuth();
     const { templates, error, retry } = useLatestTemplates(LATEST_COUNT);
 

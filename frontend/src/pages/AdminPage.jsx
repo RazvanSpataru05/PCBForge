@@ -5,11 +5,13 @@ import { useAuth } from '../context/AuthContext';
 import { adminDeleteTemplate, adminHideTemplate, adminUnhideTemplate, getAdminTemplates } from '../services/templateService';
 import { imageUrl } from '../services/imageService';
 import './AdminPage.css';
+import usePageMeta from '../components/usePageMeta';
 
 const formatDate = (value) =>
     new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 export default function AdminPage() {
+    usePageMeta({ title: 'Admin' });
     const { user, loading } = useAuth();
     const isAdmin = user?.role === 'admin';
     const [templates, setTemplates] = useState(null);

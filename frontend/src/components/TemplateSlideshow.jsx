@@ -60,7 +60,7 @@ function Slide({ template, index, total, active, loggedIn }) {
     );
 
     return (
-        <li
+        <div
             className="slideshow__slide"
             role="group"
             aria-roledescription="slide"
@@ -68,7 +68,7 @@ function Slide({ template, index, total, active, loggedIn }) {
             aria-hidden={!active}
         >
             <div className="slideshow__card">{body}</div>
-        </li>
+        </div>
     );
 }
 
@@ -123,7 +123,7 @@ export default function TemplateSlideshow({ templates, loggedIn }) {
             <h2 id="slideshow-title" className="slideshow__title">Newest on PCBForge</h2>
 
             <div className="slideshow__viewport">
-                <ul
+                <div
                     className="slideshow__track"
                     style={{ transform: `translateX(-${current * 100}%)` }}
                     aria-live={held ? 'polite' : 'off'}
@@ -134,7 +134,7 @@ export default function TemplateSlideshow({ templates, loggedIn }) {
                     {templates.map((t, i) => (
                         <Slide key={t.id} template={t} index={i} total={total} active={i === current} loggedIn={loggedIn} />
                     ))}
-                </ul>
+                </div>
 
                 {total > 1 && (
                     <>
