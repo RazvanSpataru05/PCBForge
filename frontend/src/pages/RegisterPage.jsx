@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
+import TurnstileWidget from '../components/TurnstileWidget';
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
 function RegisterPage() {
     const [firstName, setFirstName] = useState('');
@@ -12,6 +15,8 @@ function RegisterPage() {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [captchaToken, setCaptchaToken] = useState(null);
+    const [captchaReset, setCaptchaReset] = useState(0);
 
     const navigate = useNavigate();
     const { login } = useAuth();
@@ -25,14 +30,20 @@ function RegisterPage() {
             return;
         }
 
+        if (!captchaToken) {
+            setError(['Complete the security check below.']);
+            return;
+        }
+
         setLoading(true);
 
         try {
-            await register({ firstName, lastName, email, password });
+            await register({ firstName, lastName, email, password, captchaToken });
         } catch (err) {
+            setCaptchaReset((n) => n + 1);
             if (err.status === 400 && err.errors) {
                 setError(Object.values(err.errors).flat());
-            } else if (err.status === 409 || err.status === 429) {
+            } else if (err.status === 400 || err.status === 409 || err.status === 429) {
                 setError([err.message]);
             } else {
                 setError(['Something went wrong. Please try again']);
@@ -112,6 +123,13 @@ function RegisterPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                     />
                 </div>
+
+                <TurnstileWidget
+                    siteKey={TURNSTILE_SITE_KEY}
+                    action="register"
+                    resetSignal={captchaReset}
+                    onToken={setCaptchaToken}
+                />
 
                 {error.length > 0 && (
                     <ul className="auth-form__error" role="alert">

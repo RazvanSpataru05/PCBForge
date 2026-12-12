@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PCBForge.backend.Data;
 using PCBForge.backend.Models.DTOs;
+using PCBForge.backend.Services;
 using PCBForge.Tests.Helpers;
 
 namespace PCBForge.Tests.Api;
@@ -19,6 +20,8 @@ namespace PCBForge.Tests.Api;
 public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = TestDatabase.Open();
+    public FakeCaptchaService Captcha { get; } = new();
+
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "pcbforge-api-tests", Guid.NewGuid().ToString("N"));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -37,6 +40,9 @@ public class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => TestDatabase.Configure(options, _connection));
             services.AddSingleton<IStartupFilter, TestClientIpStartupFilter>();
+            services.RemoveAll<ICaptchaService>();
+            services.AddSingleton(Captcha);
+            services.AddSingleton<ICaptchaService>(Captcha);
         });
         builder.UseContentRoot(_contentRoot);
     }
@@ -103,6 +109,21 @@ public sealed class RateLimitedApiFactory : ApiFactory
     ];
 }
 
+public sealed class FakeCaptchaService : ICaptchaService
+{
+    public const string ValidToken = "test-captcha-pass";
+
+    private readonly System.Collections.Concurrent.ConcurrentQueue<(string? Token, string? RemoteIp)> _calls = new();
+
+    public IReadOnlyCollection<(string? Token, string? RemoteIp)> Calls => _calls;
+
+    public Task<bool> VerifyAsync(string? token, string? remoteIp, CancellationToken cancellationToken = default)
+    {
+        _calls.Enqueue((token, remoteIp));
+        return Task.FromResult(token == ValidToken);
+    }
+}
+
 public sealed class TestClientIpStartupFilter : IStartupFilter
 {
     public const string HeaderName = "X-Test-Client-Ip";
@@ -153,7 +174,7 @@ public static class Api
     {
         var client = factory.NewClient();
         var email = $"{Guid.NewGuid():N}@test.local";
-        var register = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Password));
+        var register = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Password) { CaptchaToken = FakeCaptchaService.ValidToken });
         register.EnsureSuccessStatusCode();
 
         if (role != "user")

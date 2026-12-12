@@ -194,9 +194,6 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                 {error && <div className="modal__error" role="alert">{error}</div>}
 
                 <div className="modal__actions">
-                    <button type="button" onClick={onClose} disabled={saving || deleting}>
-                        Cancel
-                    </button>
                     <button type="submit" className="modal__primary" disabled={!canSubmit}>
                         {saving ? 'Saving…' : 'Save'}
                     </button>
@@ -207,7 +204,6 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                         <p className="modal__hint">This template has been sold, so it can’t be deleted.</p>
                     ) : !deleteOpen ? (
                         <button type="button" onClick={() => setDeleteOpen(true)} disabled={busy}>
-                            <Trash2 size={13} strokeWidth={1.75} aria-hidden="true" />
                             Delete template
                         </button>
                     ) : (
@@ -226,9 +222,6 @@ export default function EditTemplateModal({ template, onClose, onSave, onDeleted
                             />
                             {deleteError && <p className="modal__error" role="alert">{deleteError}</p>}
                             <div className="modal__actions">
-                                <button type="button" onClick={() => { setDeleteOpen(false); setConfirmName(''); }} disabled={deleting}>
-                                    Keep template
-                                </button>
                                 <button
                                     type="button"
                                     className="edit-template__delete"

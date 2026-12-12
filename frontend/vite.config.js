@@ -1,9 +1,12 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const TURNSTILE = 'https://challenges.cloudflare.com'
+
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' ${TURNSTILE}`,
+  `frame-src ${TURNSTILE}`,
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

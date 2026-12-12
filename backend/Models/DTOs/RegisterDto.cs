@@ -16,5 +16,8 @@ namespace PCBForge.backend.Models.DTOs
         [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$",
             ErrorMessage = "Password must be at least 8 characters long.")]
         string Password
-    );
+    )
+    {
+        public string? CaptchaToken { get; init; }
+    }
 }

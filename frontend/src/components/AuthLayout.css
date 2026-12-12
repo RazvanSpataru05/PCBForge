@@ -199,6 +199,10 @@
     margin-top: 4px;
 }
 
+.turnstile {
+    min-height: 65px;
+}
+
 .auth-form__submit {
     height: 40px;
     margin-top: 4px;

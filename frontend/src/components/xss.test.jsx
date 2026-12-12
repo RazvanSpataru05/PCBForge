@@ -104,8 +104,12 @@ describe('content security policy', () => {
         }),
     );
 
-    it('allows scripts only from our own origin', () => {
-        expect(directives['script-src']).toEqual(["'self'"]);
+    it('allows scripts only from our own origin and the captcha provider', () => {
+        expect(directives['script-src']).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+    });
+
+    it('allows frames only from the captcha provider', () => {
+        expect(directives['frame-src']).toEqual(['https://challenges.cloudflare.com']);
     });
 
     it('never allows inline code or eval', () => {

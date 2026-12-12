@@ -29,7 +29,7 @@ public class AuthApiTests : IClassFixture<ApiFactory>
     {
         var client = _factory.NewClient();
         var email = $"{Guid.NewGuid():N}@test.local";
-        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new LoginDto(email, Api.Password));
 
@@ -44,9 +44,9 @@ public class AuthApiTests : IClassFixture<ApiFactory>
     {
         var client = _factory.NewClient();
         var email = $"{Guid.NewGuid():N}@test.local";
-        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
-        var second = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email.ToUpperInvariant(), Api.Password));
+        var second = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email.ToUpperInvariant(), Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
@@ -60,7 +60,7 @@ public class AuthApiTests : IClassFixture<ApiFactory>
     public async Task Weak_password_is_rejected_with_400(string password)
     {
         var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register",
-            new RegisterDto("Test", "User", $"{Guid.NewGuid():N}@test.local", password));
+            new RegisterDto("Test", "User", $"{Guid.NewGuid():N}@test.local", password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -72,7 +72,7 @@ public class AuthApiTests : IClassFixture<ApiFactory>
     [InlineData("spa ce@test.local")]
     public async Task Invalid_email_is_rejected_with_400(string email)
     {
-        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -81,7 +81,7 @@ public class AuthApiTests : IClassFixture<ApiFactory>
     public async Task One_letter_name_is_rejected_with_400()
     {
         var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register",
-            new RegisterDto("A", "User", $"{Guid.NewGuid():N}@test.local", Api.Password));
+            new RegisterDto("A", "User", $"{Guid.NewGuid():N}@test.local", Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -428,7 +428,7 @@ public class CsrfApiTests : IClassFixture<ApiFactory>
     {
         var client = _factory.NewClientWithoutCsrf();
         var email = $"{Guid.NewGuid():N}@test.local";
-        (await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password), await Token(client)))).EnsureSuccessStatusCode();
+        (await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken }, await Token(client)))).EnsureSuccessStatusCode();
         (await client.SendAsync(Post("/api/auth/login", new LoginDto(email, Api.Password), await Token(client)))).EnsureSuccessStatusCode();
         return client;
     }
@@ -496,7 +496,7 @@ public class CsrfApiTests : IClassFixture<ApiFactory>
         var client = _factory.NewClientWithoutCsrf();
         var email = $"{Guid.NewGuid():N}@test.local";
         var anonymousToken = await Token(client);
-        await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password), anonymousToken));
+        await client.SendAsync(Post("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken }, anonymousToken));
         await client.SendAsync(Post("/api/auth/login", new LoginDto(email, Api.Password), anonymousToken));
 
         var response = await client.SendAsync(Post("/api/templates/create", Api.NewTemplate("Old token"), anonymousToken));

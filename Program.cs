@@ -67,6 +67,12 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddAppRateLimiting(builder.Configuration);
 
+builder.Services.Configure<TurnstileSettings>
+    (builder.Configuration.GetSection(TurnstileSettings.SectionName));
+
+builder.Services.AddHttpClient<ICaptchaService, TurnstileCaptchaService>(client =>
+    client.Timeout = TimeSpan.FromSeconds(10));
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-XSRF-TOKEN";

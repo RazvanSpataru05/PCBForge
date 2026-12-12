@@ -19,15 +19,18 @@ namespace PCBForge.backend.Controllers
         private readonly IAuthService _authService;
         private readonly IProfileService _profileService;
         private readonly IAntiforgery _antiforgery;
+        private readonly ICaptchaService _captchaService;
 
         public AuthController(
             IAuthService authService,
             IProfileService profileService,
-            IAntiforgery antiforgery)
+            IAntiforgery antiforgery,
+            ICaptchaService captchaService)
         {
             _authService = authService;
             _profileService = profileService;
             _antiforgery = antiforgery;
+            _captchaService = captchaService;
         }
 
         [HttpGet("csrf")]
@@ -41,6 +44,16 @@ namespace PCBForge.backend.Controllers
         [EnableRateLimiting(RateLimitPolicies.Auth)]
         public async Task<IActionResult> Register(RegisterDto dto)
         {
+            var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            if (!await _captchaService.VerifyAsync(dto.CaptchaToken, remoteIp, HttpContext.RequestAborted))
+            {
+                return BadRequest(new
+                {
+                    code = "captcha_failed",
+                    message = "The security check failed. Please complete it again."
+                });
+            }
+
             try
             {
                 var user = await _authService.RegisterAsync(dto);

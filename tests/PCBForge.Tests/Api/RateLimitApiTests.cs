@@ -28,7 +28,7 @@ public class RateLimitApiTests : IClassFixture<RateLimitedApiFactory>
     {
         var client = ClientFrom(NewIp());
         var email = $"{Guid.NewGuid():N}@test.local";
-        (await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password))).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken })).EnsureSuccessStatusCode();
         (await Login(client, email, Api.Password)).EnsureSuccessStatusCode();
         client.DefaultRequestHeaders.Remove(TestClientIpStartupFilter.HeaderName);
         client.DefaultRequestHeaders.Add(TestClientIpStartupFilter.HeaderName, requestIp);
@@ -64,7 +64,7 @@ public class RateLimitApiTests : IClassFixture<RateLimitedApiFactory>
     {
         var setup = ClientFrom(NewIp());
         var email = $"{Guid.NewGuid():N}@test.local";
-        await setup.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password));
+        await setup.PostAsJsonAsync("/api/auth/register", new RegisterDto("Test", "User", email, Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
         var attacker = ClientFrom(NewIp());
         for (var i = 0; i < RateLimitedApiFactory.AuthLimit; i++) await Login(attacker, email);
 
@@ -91,7 +91,7 @@ public class RateLimitApiTests : IClassFixture<RateLimitedApiFactory>
         var client = ClientFrom(NewIp());
         for (var i = 0; i < RateLimitedApiFactory.AuthLimit; i++) await Login(client, "someone@test.local");
 
-        var response = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Spam", "Bot", $"{Guid.NewGuid():N}@test.local", Api.Password));
+        var response = await client.PostAsJsonAsync("/api/auth/register", new RegisterDto("Spam", "Bot", $"{Guid.NewGuid():N}@test.local", Api.Password) { CaptchaToken = FakeCaptchaService.ValidToken });
 
         await AssertRateLimited(response);
     }
