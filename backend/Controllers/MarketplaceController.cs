@@ -13,10 +13,14 @@ namespace PCBForge.backend.Controllers
     public class MarketplaceController : ControllerBase
     {
         private readonly IMarketplaceService _marketplaceService;
+        private readonly ILogger<MarketplaceController> _logger;
 
-        public MarketplaceController(IMarketplaceService marketplaceService)
+        public MarketplaceController(
+            IMarketplaceService marketplaceService,
+            ILogger<MarketplaceController> logger)
         {
             _marketplaceService = marketplaceService;
+            _logger = logger;
         }
 
         [HttpGet("templates/{id}")]
@@ -116,6 +120,8 @@ namespace PCBForge.backend.Controllers
             }
             catch (InvalidWebhookException ex)
             {
+                _logger.LogWarning("Rejected a payment webhook from {ClientIp}: {Reason}",
+                    HttpContext.Connection.RemoteIpAddress, ex.Message);
                 return BadRequest(ex.Message);
             }
         }

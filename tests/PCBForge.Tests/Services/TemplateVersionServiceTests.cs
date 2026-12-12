@@ -56,6 +56,7 @@ public class TemplateVersionServiceTests
         var result = await _service.GetAllAsync(TemplateId, OwnerId);
 
         Assert.True(result.CanEdit);
+        Assert.True(result.IsOwner);
     }
 
     [Fact]
@@ -66,6 +67,7 @@ public class TemplateVersionServiceTests
         var result = await _service.GetAllAsync(TemplateId, OwnerId);
 
         Assert.False(result.CanEdit);
+        Assert.True(result.IsOwner);
     }
 
     [Fact]
@@ -74,6 +76,7 @@ public class TemplateVersionServiceTests
         var result = await _service.GetAllAsync(TemplateId, BuyerId);
 
         Assert.False(result.CanEdit);
+        Assert.False(result.IsOwner);
     }
 
     [Fact]

@@ -77,7 +77,7 @@ function textTexture(content, fontReady) {
     return texture;
 }
 
-export function TextShape({ text, color, opacity = 1, z, onPointerDown, onClick, interactive }) {
+export function TextShape({ text, color, opacity = 1, z, onPointerDown, onClick, interactive, cursor = 'grab' }) {
     const fontReady = useFontReady();
     const texture = useMemo(() => textTexture(text.content, fontReady), [text.content, fontReady]);
     useEffect(() => () => texture.dispose(), [texture]);
@@ -95,7 +95,7 @@ export function TextShape({ text, color, opacity = 1, z, onPointerDown, onClick,
                     position={[0, 0, 0.002]}
                     onPointerDown={onPointerDown}
                     onClick={onClick}
-                    onPointerOver={(e) => { e.nativeEvent.target.style.cursor = 'grab'; }}
+                    onPointerOver={(e) => { e.nativeEvent.target.style.cursor = cursor; }}
                     onPointerOut={(e) => { e.nativeEvent.target.style.cursor = ''; }}
                 >
                     <planeGeometry args={[w, h]} />
@@ -128,12 +128,14 @@ export default function RoutingLayer({
     problems,
     selected,
     interactive,
+    draggable = true,
     onSelect,
     onDragStart,
 }) {
     const isSelected = (kind, id) => selected?.kind === kind && selected.id === id;
+    const cursor = draggable ? 'grab' : 'pointer';
     const startDrag = (kind, entity) => (e) => {
-        if (!interactive || e.button !== 0) return;
+        if (!interactive || !draggable || e.button !== 0) return;
         e.stopPropagation();
         onDragStart(kind, entity, e.point);
     };
@@ -191,7 +193,7 @@ export default function RoutingLayer({
                                     position={[via.x, via.y, 0.685]}
                                     onPointerDown={startDrag('via', via)}
                                     onClick={select('via', via.id)}
-                                    onPointerOver={(e) => { e.nativeEvent.target.style.cursor = 'grab'; }}
+                                    onPointerOver={(e) => { e.nativeEvent.target.style.cursor = cursor; }}
                                     onPointerOut={(e) => { e.nativeEvent.target.style.cursor = ''; }}
                                 >
                                     <circleGeometry args={[Math.max(via.diameter / 2, 0.4), 24]} />
@@ -218,6 +220,7 @@ export default function RoutingLayer({
                                     opacity={dim ? 0.55 : 1}
                                     z={silk.side === 'top' ? 0.7 : 0.69}
                                     interactive={interactive}
+                                    cursor={cursor}
                                     onPointerDown={startDrag('text', text)}
                                     onClick={select('text', text.id)}
                                 />

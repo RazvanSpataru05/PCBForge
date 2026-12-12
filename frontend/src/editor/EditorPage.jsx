@@ -42,7 +42,7 @@ import LayersPanel from '../components/LayersPanel';
 import LayerReduceModal from '../components/LayerReduceModal';
 import BomReceipt from '../components/BomReceipt';
 import ToolRail from './ToolRail';
-import { Check, ReceiptEuro, TriangleAlert } from 'lucide-react';
+import { Check, Eye, ReceiptEuro, TriangleAlert } from 'lucide-react';
 import './EditorPage.css';
 
 const NUDGE_KEYS = {
@@ -93,6 +93,7 @@ function EditorPage() {
     const [versions, setVersions] = useState([]);
     const [currentVersion, setCurrentVersion] = useState(null);
     const [canEdit, setCanEdit] = useState(true);
+    const [readOnly, setReadOnly] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     const [loading, setLoading] = useState(false);
@@ -143,6 +144,7 @@ function EditorPage() {
     const markDirty = () => setDirty(true);
 
     const handleResizeBoard = (size) => {
+        if (readOnly) return;
         setBoard((prev) => ({ ...prev, ...size }));
         markDirty();
     };
@@ -157,7 +159,7 @@ function EditorPage() {
     };
 
     const handleChangeLayerCount = (count) => {
-        if (count === layerCount) return;
+        if (readOnly || count === layerCount) return;
         if (count < layerCount) {
             const removal = findInnerLayerItems(resolvedTraces, vias);
             const total = removal.viaIds.size + removal.innerTraceIds.size + removal.linkedTraceIds.size;
@@ -183,6 +185,7 @@ function EditorPage() {
     };
 
     const handlePlace = (data) => {
+        if (readOnly) return;
         setPlacedComponents((prev) => [...prev, { instanceId: crypto.randomUUID(), ...data }]);
         markDirty();
     };
@@ -223,7 +226,7 @@ function EditorPage() {
     };
 
     const handleDelete = () => {
-        if (!selectedComponentId) return;
+        if (readOnly || !selectedComponentId) return;
         setPlacedComponents((prev) => prev.filter((p) => p.instanceId !== selectedComponentId));
         setTraces(detachAnchors(resolvedTraces, (a) => a.type === 'pad' && a.part === selectedComponentId));
         setSelectedComponentId(null);
@@ -231,6 +234,7 @@ function EditorPage() {
     };
 
     const handleMove = (instanceId, changes) => {
+        if (readOnly) return false;
         const placed = placedComponents.find((p) => p.instanceId === instanceId);
         const component = placed && catalogById.get(placed.componentId);
         if (!component) return false;
@@ -252,12 +256,13 @@ function EditorPage() {
     };
 
     const handleUpdateItem = (kind, id, changes) => {
+        if (readOnly) return;
         updateCollection(kind, (prev) => prev.map((x) => (x.id === id ? { ...x, ...changes } : x)));
         markDirty();
     };
 
     const handleDeleteItem = () => {
-        if (!selectedItem) return;
+        if (readOnly || !selectedItem) return;
         const { kind, id } = selectedItem;
         if (kind === 'text') setTexts((prev) => prev.filter((x) => x.id !== id));
         if (kind === 'via') setVias((prev) => prev.filter((x) => x.id !== id));
@@ -270,6 +275,7 @@ function EditorPage() {
     };
 
     const handleCommitRouting = ({ traces: newTraces = [], vias: newVias = [], texts: newTexts = [], attach = null }) => {
+        if (readOnly) return;
         setTraces((prev) => {
             const updated = attach
                 ? prev.map((t) => (t.id === attach.traceId ? { ...t, [attach.end]: { type: 'via', id: attach.viaId } } : t))
@@ -375,6 +381,7 @@ function EditorPage() {
             setVersions([]);
             setCurrentVersion(null);
             setCanEdit(true);
+            setReadOnly(false);
             setLoadError(null);
             setDirty(false);
             return;
@@ -396,6 +403,11 @@ function EditorPage() {
 
                 setVersions(list.versions);
                 setCanEdit(list.canEdit);
+                setReadOnly(list.isOwner === false);
+                if (list.isOwner === false) {
+                    setActiveTool(null);
+                    setSelectedComponent(null);
+                }
                 setCurrentVersion(version);
                 setBoard({
                     width: version.board.width,
@@ -601,6 +613,11 @@ function EditorPage() {
                             <TriangleAlert size={14} strokeWidth={1.75} />
                             {saveError}
                         </span>
+                    ) : readOnly ? (
+                        <span className="editor__status">
+                            <Eye size={14} strokeWidth={1.75} />
+                            Read-only
+                        </span>
                     ) : dirty ? (
                         <span className="editor__status editor__status--dirty">Unsaved changes</span>
                     ) : templateId ? (
@@ -621,18 +638,20 @@ function EditorPage() {
                     BOM
                 </button>
 
-                <button
-                    type="button"
-                    className="editor__save"
-                    onClick={handleSaveClick}
-                    disabled={saving || hasProblems || (!!templateId && !dirty)}
-                >
-                    {saveLabel}
-                </button>
+                {!readOnly && (
+                    <button
+                        type="button"
+                        className="editor__save"
+                        onClick={handleSaveClick}
+                        disabled={saving || hasProblems || (!!templateId && !dirty)}
+                    >
+                        {saveLabel}
+                    </button>
+                )}
             </header>
 
-            <div className="editor__body">
-                <ToolRail activeTool={activeTool} onSelectTool={handleSelectTool} />
+            <div className={readOnly ? 'editor__body editor__body--readonly' : 'editor__body'}>
+                {!readOnly && <ToolRail activeTool={activeTool} onSelectTool={handleSelectTool} />}
 
                 {libraryOpen && (
                     <ComponentLibrary
@@ -672,6 +691,7 @@ function EditorPage() {
                         onCommitRouting={handleCommitRouting}
                         onChangeLayer={handleSelectLayer}
                         onExitTool={() => setActiveTool(null)}
+                        readOnly={readOnly}
                     />
                 </div>
 
@@ -688,25 +708,27 @@ function EditorPage() {
                 )}
 
                 <div className="editor__sidebar">
-                    <PropertiesPanel
-                        placed={selectedPlaced}
-                        component={selectedCatalog}
-                        board={board}
-                        partCount={placedComponents.length}
-                        onResizeBoard={handleResizeBoard}
-                        onChangeLayerCount={handleChangeLayerCount}
-                        onDelete={handleDelete}
-                        tool={activeTool}
-                        toolSettings={toolSettings}
-                        onChangeToolSettings={(changes) => setToolSettings((s) => ({ ...s, ...changes }))}
-                        activeLayer={activeLayer}
-                        selectedItem={selectedItem}
-                        item={selectedEntity}
-                        itemProblem={selectedItem ? routing.problems.has(`${selectedItem.kind}:${selectedItem.id}`) : false}
-                        onUpdateItem={(changes) => handleUpdateItem(selectedItem.kind, selectedItem.id, changes)}
-                        onDeleteItem={handleDeleteItem}
-                        counts={{ traces: traces.length, vias: vias.length, texts: texts.length }}
-                    />
+                    <fieldset className="editor__fieldset" disabled={readOnly}>
+                        <PropertiesPanel
+                            placed={selectedPlaced}
+                            component={selectedCatalog}
+                            board={board}
+                            partCount={placedComponents.length}
+                            onResizeBoard={handleResizeBoard}
+                            onChangeLayerCount={handleChangeLayerCount}
+                            onDelete={handleDelete}
+                            tool={activeTool}
+                            toolSettings={toolSettings}
+                            onChangeToolSettings={(changes) => setToolSettings((s) => ({ ...s, ...changes }))}
+                            activeLayer={activeLayer}
+                            selectedItem={selectedItem}
+                            item={selectedEntity}
+                            itemProblem={selectedItem ? routing.problems.has(`${selectedItem.kind}:${selectedItem.id}`) : false}
+                            onUpdateItem={(changes) => handleUpdateItem(selectedItem.kind, selectedItem.id, changes)}
+                            onDeleteItem={handleDeleteItem}
+                            counts={{ traces: traces.length, vias: vias.length, texts: texts.length }}
+                        />
+                    </fieldset>
 
                     <LayersPanel
                         layerCount={layerCount}

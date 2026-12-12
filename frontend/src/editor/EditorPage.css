@@ -128,6 +128,10 @@
     grid-template-rows: minmax(0, 1fr);
 }
 
+.editor__body--readonly {
+    grid-template-columns: minmax(0, 1fr) 264px;
+}
+
 .editor__body > .library {
     position: absolute;
     top: 0;
@@ -719,6 +723,10 @@
         grid-template-columns: 52px minmax(0, 1fr) 240px;
     }
 
+    .editor__body--readonly {
+        grid-template-columns: minmax(0, 1fr) 240px;
+    }
+
     .editor__body > .library {
         width: 240px;
     }
@@ -1202,4 +1210,16 @@
 
 .layers__eye:hover {
     color: var(--c-ink);
+}
+
+.editor__fieldset {
+    display: contents;
+}
+
+.editor__fieldset:disabled .btn {
+    display: none;
+}
+
+.editor__fieldset:disabled :is(button, input, select) {
+    cursor: default;
 }

@@ -74,8 +74,10 @@ public class MarketplaceApiTests : IClassFixture<ApiFactory>
 
         var versions = await buyer.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
         Assert.False(versions!.CanEdit);
+        Assert.False(versions.IsOwner);
         var ownerView = await owner.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
         Assert.False(ownerView!.CanEdit);
+        Assert.True(ownerView.IsOwner);
 
         var purchases = await buyer.GetFromJsonAsync<List<PurchasedTemplateDto>>("/api/marketplace/purchases");
         Assert.Equal(12.5m, Assert.Single(purchases!).PricePaid);
@@ -206,10 +208,12 @@ public class MarketplaceApiTests : IClassFixture<ApiFactory>
 
         var versions = await viewer.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
         Assert.False(versions!.CanEdit);
+        Assert.False(versions.IsOwner);
         Assert.Equal(HttpStatusCode.BadRequest, (await viewer.PostAsync($"/api/marketplace/templates/{id}/checkout", null)).StatusCode);
 
         var ownerView = await owner.GetFromJsonAsync<TemplateVersionsDto>($"/api/templates/{id}/versions");
         Assert.True(ownerView!.CanEdit);
+        Assert.True(ownerView.IsOwner);
         Assert.Equal(0, _factory.WithDb(db => db.Purchases.Count(p => p.TemplateId == id)));
     }
 

@@ -6,8 +6,32 @@ using PCBForge.backend.Repositories;
 using PCBForge.backend.Services;
 using PCBForge.backend.Filters;
 using PCBForge.backend.Utils;
+using Serilog;
+using Serilog.Events;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    var environment = services.GetRequiredService<IHostEnvironment>();
+    var settings = services.GetRequiredService<IConfiguration>();
+    var logDirectory = Path.Combine(environment.ContentRootPath, settings["Logs:Directory"] ?? "logs");
+
+    configuration
+        .MinimumLevel.Information()
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .WriteTo.Console()
+        .WriteTo.File(
+            Path.Combine(logDirectory, "pcbforge-.log"),
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 30,
+            outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}");
+}, preserveStaticLogger: true);
+
 builder.WebHost.ConfigureKestrel(options =>
 {
     options.Limits.MaxRequestBodySize = ImageService.MaxRequestSize;
@@ -98,6 +122,23 @@ builder.Services.AddControllers(options =>
 
 var app = builder.Build();
 app.UseForwardedHeaders();
+
+app.UseSerilogRequestLogging(options =>
+{
+    options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+    options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} by user {UserId} from " +
+    "{ClientIp} responded {StatusCode} in {Elapsed:0} ms";
+    options.EnrichDiagnosticContext = (diagnostic, http) =>
+    {
+        diagnostic.Set("UserId", http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous");
+        diagnostic.Set("ClientIp", http.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+    };
+    options.GetLevel = (http, elapsed, exception) =>
+        exception is not null || http.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : http.Response.StatusCode is 403 or 429 ? LogEventLevel.Warning
+        : LogEventLevel.Information;
+});
+
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api"))

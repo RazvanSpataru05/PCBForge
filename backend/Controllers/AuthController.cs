@@ -20,17 +20,20 @@ namespace PCBForge.backend.Controllers
         private readonly IProfileService _profileService;
         private readonly IAntiforgery _antiforgery;
         private readonly ICaptchaService _captchaService;
+        private readonly ILogger<AuthController> _logger;
 
         public AuthController(
             IAuthService authService,
             IProfileService profileService,
             IAntiforgery antiforgery,
-            ICaptchaService captchaService)
+            ICaptchaService captchaService,
+            ILogger<AuthController> logger)
         {
             _authService = authService;
             _profileService = profileService;
             _antiforgery = antiforgery;
             _captchaService = captchaService;
+            _logger = logger;
         }
 
         [HttpGet("csrf")]
@@ -47,6 +50,7 @@ namespace PCBForge.backend.Controllers
             var remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString();
             if (!await _captchaService.VerifyAsync(dto.CaptchaToken, remoteIp, HttpContext.RequestAborted))
             {
+                _logger.LogWarning("Registration from {ClientIp} failed the CAPTCHA check", remoteIp);
                 return BadRequest(new
                 {
                     code = "captcha_failed",
@@ -57,6 +61,7 @@ namespace PCBForge.backend.Controllers
             try
             {
                 var user = await _authService.RegisterAsync(dto);
+                _logger.LogInformation("User {UserId} registered from {ClientIp}", user.Id, remoteIp);
                 var userResponseDto = new UserResponseDto
                 {
                     Id = user.Id,
@@ -69,6 +74,7 @@ namespace PCBForge.backend.Controllers
             }
             catch (EmailAlreadyExistsException ex)
             {
+                _logger.LogInformation("Registration from {ClientIp} refused: the email is already used", remoteIp);
                 return Conflict(new { message = ex.Message });
             }
         }
@@ -94,6 +100,7 @@ namespace PCBForge.backend.Controllers
                 var principal = new ClaimsPrincipal(identity);
 
                 await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+                _logger.LogInformation("User {UserId} logged in from {ClientIp}", user.Id, HttpContext.Connection.RemoteIpAddress);
 
                 var userResponseDto = new UserResponseDto
                 {
@@ -108,6 +115,7 @@ namespace PCBForge.backend.Controllers
             }
             catch (InvalidCredentialsException ex)
             {
+                _logger.LogWarning("Failed login from {ClientIp}", HttpContext.Connection.RemoteIpAddress);
                 return Unauthorized(new { message = ex.Message });
             }
         }
@@ -117,6 +125,7 @@ namespace PCBForge.backend.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            _logger.LogInformation("User {UserId} logged out", User.FindFirstValue(ClaimTypes.NameIdentifier));
             return NoContent();
         }
 

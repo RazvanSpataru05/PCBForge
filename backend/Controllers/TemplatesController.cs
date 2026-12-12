@@ -17,15 +17,18 @@ namespace PCBForge.backend.Controllers
         private readonly ICreateTemplateService _createTemplateService;
         private readonly IUpdateTemplateService _updateTemplateService;
         private readonly IGetTemplateService _getTemplateService;
+        private readonly ILogger<TemplatesController> _logger;
 
         public TemplatesController(
             ICreateTemplateService createTemplateService,
             IUpdateTemplateService updateTemplateService,
-            IGetTemplateService getTemplateService)
+            IGetTemplateService getTemplateService,
+            ILogger<TemplatesController> logger)
         {
             _createTemplateService = createTemplateService;
             _updateTemplateService = updateTemplateService;
             _getTemplateService = getTemplateService;
+            _logger = logger;
         }
 
         [HttpPost("create")]
@@ -39,6 +42,7 @@ namespace PCBForge.backend.Controllers
             try
             {
                 int templateId = await _createTemplateService.CreateAsync(dto, userId);
+                _logger.LogInformation("User {UserId} created template {TemplateId}", userId, templateId);
                 return StatusCode(StatusCodes.Status201Created, templateId);
             }
             catch (InvalidTemplateException ex)

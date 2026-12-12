@@ -171,6 +171,8 @@ namespace PCBForge.backend.Services
                     Status = SucceededStatus,
                     PurchasedAt = DateTime.UtcNow
                 });
+                _logger.LogInformation("User {UserId} bought template {TemplateId} for {Amount} EUR (checkout {SessionId})",
+                    session.UserId, session.TemplateId, session.AmountCents / 100m, session.Id);
             }
             catch (DbUpdateException)
             {

@@ -31,7 +31,8 @@ namespace PCBForge.backend.Services
             return new TemplateVersionsDto
             {
                 CanEdit = await CanEditAsync(template, userId),
-                Versions = await _versionRepository.GetByTemplateIdAsync(templateId)
+                Versions = await _versionRepository.GetByTemplateIdAsync(templateId),
+                IsOwner = template.OwnerId == userId
             };
         }
 

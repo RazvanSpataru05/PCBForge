@@ -1,4 +1,5 @@
 .stack3d {
+    user-select: none;
     --unit: 0.1em;
     --gap-open: 5em;
     --gap-closed: 0.3em;

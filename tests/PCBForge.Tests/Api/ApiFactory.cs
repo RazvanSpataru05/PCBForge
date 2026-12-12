@@ -27,6 +27,19 @@ public class ApiFactory : WebApplicationFactory<Program>
 
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "pcbforge-api-tests", Guid.NewGuid().ToString("N"));
 
+    public string LogDirectory => Path.Combine(_contentRoot, "logs");
+
+    public string ReadLog()
+    {
+        if (!Directory.Exists(LogDirectory)) return "";
+        return string.Concat(Directory.GetFiles(LogDirectory).Select(file =>
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd();
+        }));
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");

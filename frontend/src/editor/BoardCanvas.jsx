@@ -134,6 +134,7 @@ function BoardCanvas({
     onExitTool,
     captureRef,
     overlayRef,
+    readOnly = false,
 }) {
     const { width, height } = board;
     const [ghost, setGhost] = useState({ x: 0, y: 0, rotation: 0, visible: false });
@@ -327,7 +328,7 @@ function BoardCanvas({
                         selectedInstanceId={selectedInstanceId}
                         highlightedIds={highlightedIds}
                         drag={drag?.kind === 'part' ? drag : null}
-                        draggable={interactive}
+                        draggable={interactive && !readOnly}
                         dimmed={!!routingTool}
                         onSelectInstance={(id) => {
                             onSelectItem(null);
@@ -344,6 +345,7 @@ function BoardCanvas({
                         problems={routing.problems}
                         selected={selectedItem}
                         interactive={interactive}
+                        draggable={!readOnly}
                         onSelect={onSelectItem}
                         onDragStart={handleItemDragStart}
                     />

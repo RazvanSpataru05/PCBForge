@@ -30,6 +30,11 @@
     color: var(--c-signal);
     text-decoration: none;
     white-space: nowrap;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
 }
 
 .auth__brand:focus-visible {

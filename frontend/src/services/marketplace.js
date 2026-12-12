@@ -23,12 +23,12 @@ export function parsePrice(text) {
 export function templateAction(template, loggedIn) {
     const { id, price, canOpen, isOwner } = template;
     if (canOpen) {
-        if (!isOwner && price === 0) return { to: `/editor/${id}`, label: 'Open · free', primary: false };
+        if (!isOwner && price === 0) return { to: `/editor/${id}`, label: 'Open', primary: false };
         return { to: `/editor/${id}`, label: 'Open in the editor', primary: false };
     }
     if (price === null || price === undefined) return null;
     if (!loggedIn) {
         return { to: '/login', label: price === 0 ? 'Log in to open' : 'Log in to buy', primary: false };
     }
-    return { to: `/marketplace/${id}`, label: `Purchase · ${formatPrice(price)}`, primary: true };
+    return { to: `/marketplace/${id}`, label: `${formatPrice(price)}`, primary: true };
 }

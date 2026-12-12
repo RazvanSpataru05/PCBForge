@@ -12,10 +12,14 @@ namespace PCBForge.backend.Controllers
     public class AdminController : ControllerBase
     {
         private readonly IAdminService _adminService;
+        private readonly ILogger<AdminController> _logger;
 
-        public AdminController(IAdminService adminService)
+        public AdminController(
+            IAdminService adminService,
+            ILogger<AdminController> logger)
         {
             _adminService = adminService;
+            _logger = logger;
         }
 
         [HttpGet("templates")]
@@ -47,6 +51,7 @@ namespace PCBForge.backend.Controllers
             try
             {
                 await _adminService.DeleteTemplateAsync(id, adminId);
+                _logger.LogWarning("Admin {AdminId} deleted template {TemplateId}", adminId, id);
                 return NoContent();
             }
             catch (NotAdminException ex)
@@ -74,6 +79,7 @@ namespace PCBForge.backend.Controllers
             try
             {
                 await _adminService.HideTemplateAsync(id, adminId);
+                _logger.LogWarning("Admin {AdminId} hid template {TemplateId}", adminId, id);
                 return NoContent();
             }
             catch (NotAdminException ex)
@@ -97,6 +103,7 @@ namespace PCBForge.backend.Controllers
             try
             {
                 await _adminService.UnhideTemplateAsync(id, adminId);
+                _logger.LogWarning("Admin {AdminId} unhid template {TemplateId}", adminId, id);
                 return NoContent();
             }
             catch (TemplateDoesNotExistException ex)

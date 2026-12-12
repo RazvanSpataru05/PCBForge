@@ -8,7 +8,7 @@ export default function AuthLayout({ title, subtitle, switchText, children }) {
     return (
         <div className="auth">
             <div className="auth__showcase">
-                <Link to="/" className="auth__brand" aria-label="PCB Forge home page">PCB FORGE</Link>
+                <div className="auth__brand" aria-label="PCB Forge home page">PCB FORGE</div>
                 <div className="auth__board">
                     <BoardStack3D />
                 </div>

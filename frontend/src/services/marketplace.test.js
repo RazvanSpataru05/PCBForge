@@ -38,7 +38,7 @@ describe('templateAction', () => {
     const base = { id: 7, price: 12, canOpen: false, isOwner: false };
 
     it('sends logged-in buyers of a paid template to the marketplace', () => {
-        expect(templateAction(base, true)).toEqual({ to: '/marketplace/7', label: 'Purchase · 12.00 €', primary: true });
+        expect(templateAction(base, true)).toEqual({ to: '/marketplace/7', label: '12.00 €', primary: true });
     });
 
     it('asks visitors to log in first', () => {
@@ -47,7 +47,7 @@ describe('templateAction', () => {
     });
 
     it('opens free templates directly', () => {
-        expect(templateAction({ ...base, price: 0, canOpen: true }, true)).toEqual({ to: '/editor/7', label: 'Open · free', primary: false });
+        expect(templateAction({ ...base, price: 0, canOpen: true }, true)).toEqual({ to: '/editor/7', label: 'Open', primary: false });
     });
 
     it('opens bought and own templates in the editor', () => {

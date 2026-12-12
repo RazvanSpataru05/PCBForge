@@ -53,7 +53,7 @@ export default function PurchasedSection() {
     } else if (purchases.length === 0) {
         content = (
             <div className="my-templates__empty">
-                <p>Templates you buy show up here and open read-only in the editor.</p>
+                <p>You don't have any purchased templates yet.</p>
                 <Link to="/" className="my-templates__browse">Browse public templates</Link>
             </div>
         );
