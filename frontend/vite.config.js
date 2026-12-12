@@ -1,27 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { buildHtaccess, META_POLICY, SECURITY_HEADERS } from './security-headers.js'
 
-const TURNSTILE = 'https://challenges.cloudflare.com'
-
-export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  `script-src 'self' ${TURNSTILE}`,
-  `frame-src ${TURNSTILE}`,
-  "style-src 'self'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ')
-
-const META_POLICY = CONTENT_SECURITY_POLICY
-  .split('; ')
-  .filter((directive) => !directive.startsWith('frame-ancestors'))
-  .join('; ')
+export { CONTENT_SECURITY_POLICY } from './security-headers.js'
 
 function contentSecurityPolicy() {
   return {
@@ -37,8 +18,18 @@ function contentSecurityPolicy() {
   }
 }
 
+function apacheConfig() {
+  return {
+    name: 'apache-htaccess',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '.htaccess', source: buildHtaccess() })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), contentSecurityPolicy()],
+  plugins: [react(), contentSecurityPolicy(), apacheConfig()],
   server: {
     proxy: {
       '/api': {
@@ -49,9 +40,6 @@ export default defineConfig({
     },
   },
   preview: {
-    headers: {
-      'Content-Security-Policy': CONTENT_SECURITY_POLICY,
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers: SECURITY_HEADERS,
   },
 })

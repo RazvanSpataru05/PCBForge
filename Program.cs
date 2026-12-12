@@ -9,7 +9,11 @@ using PCBForge.backend.Utils;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options =>
-    options.Limits.MaxRequestBodySize = ImageService.MaxRequestSize);
+{
+    options.Limits.MaxRequestBodySize = ImageService.MaxRequestSize;
+    options.AddServerHeader = false;
+});
+   
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
@@ -93,6 +97,8 @@ app.Use(async (context, next) =>
     {
         context.Response.Headers.XContentTypeOptions = "nosniff";
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+        context.Response.Headers.XFrameOptions = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
     }
     await next();
 });
