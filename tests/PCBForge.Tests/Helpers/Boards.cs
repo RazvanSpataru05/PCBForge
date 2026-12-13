@@ -4,7 +4,7 @@ namespace PCBForge.Tests.Helpers;
 
 public static class Boards
 {
-    public static UpdateTemplateDto Empty(int layers = 2) => new()
+    public static BoardContentDto Empty(int layers = 2) => new()
     {
         Board = new BoardSizeDto { Width = 60, Height = 40, Layers = layers },
         PlacedComponents = [],
@@ -61,7 +61,7 @@ public static class Boards
 
     public static AnchorDto TraceAnchor(string id = "t1") => new() { Type = "trace", Id = id };
 
-    public static UpdateTemplateDto Routed() => Empty() with
+    public static BoardContentDto Routed() => Empty() with
     {
         PlacedComponents = [Part("r1", 1), Part("c1", 2)],
         Traces =

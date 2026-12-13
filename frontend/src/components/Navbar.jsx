@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ChevronDown, CircuitBoard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Avatar from './Avatar';
-import './Navbar.css';
+import '../styles/Navbar.css';
 
 function Navbar() {
     const { user, loading, logout } = useAuth();

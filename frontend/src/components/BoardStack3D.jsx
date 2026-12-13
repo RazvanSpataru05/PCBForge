@@ -1,4 +1,4 @@
-import './BoardStack3D.css';
+import '../styles/BoardStack3D.css';
 
 const HOLES = [[14, 14], [346, 14], [14, 226], [346, 226]];
 const VIAS = [[295, 140], [125, 135], [128, 115], [50, 60], [310, 210], [190, 175]];

@@ -4,8 +4,8 @@ import { imageUrl } from '../services/imageService';
 import { formatPrice } from '../services/marketplace';
 import { getPurchases } from '../services/templateService';
 import { versionLabel } from '../services/versionLabel';
-import './TemplateCard.css';
-import './MyTemplatesSection.css';
+import '../styles/TemplateCard.css';
+import '../styles/MyTemplatesSection.css';
 
 function PurchasedCard({ purchase }) {
     const { id, name, description, previewImagePath, authorName, versionCount, pricePaid, purchasedAt } = purchase;

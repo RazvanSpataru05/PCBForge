@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import '@fontsource/chakra-petch/latin-700.css';
 import { buildBom, formatEuro } from '../editor/bom';
-import './BomReceipt.css';
+import '../styles/BomReceipt.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',

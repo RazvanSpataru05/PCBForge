@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
-using System.Security.Claims;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
 {
@@ -22,7 +22,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll(int templateId)
         {
-            if (!TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -40,7 +40,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("{versionId:int}")]
         public async Task<IActionResult> Get(int templateId, int versionId)
         {
-            if (!TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -58,7 +58,7 @@ namespace PCBForge.backend.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(int templateId, CreateTemplateVersionDto dto)
         {
-            if (!TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -75,9 +75,9 @@ namespace PCBForge.backend.Controllers
         }
 
         [HttpPut("{versionId:int}")]
-        public async Task<IActionResult> Update(int templateId, int versionId, UpdateTemplateDto dto)
+        public async Task<IActionResult> Update(int templateId, int versionId, BoardContentDto dto)
         {
-            if (!TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -96,7 +96,7 @@ namespace PCBForge.backend.Controllers
         [HttpDelete("{versionId:int}")]
         public async Task<IActionResult> Delete(int templateId, int versionId)
         {
-            if (!TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -110,11 +110,6 @@ namespace PCBForge.backend.Controllers
             {
                 return ToErrorResult(ex);
             }
-        }
-
-        private bool TryGetUserId(out int userId)
-        {
-            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
         }
 
         private IActionResult ToErrorResult(AppException ex)

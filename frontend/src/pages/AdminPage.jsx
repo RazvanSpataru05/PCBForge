@@ -4,8 +4,8 @@ import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { adminDeleteTemplate, adminHideTemplate, adminUnhideTemplate, getAdminTemplates } from '../services/templateService';
 import { imageUrl } from '../services/imageService';
-import './AdminPage.css';
-import usePageMeta from '../components/usePageMeta';
+import '../styles/AdminPage.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 const formatDate = (value) =>
     new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });

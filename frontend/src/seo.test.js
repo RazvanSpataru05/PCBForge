@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_DESCRIPTION, SITE_URL, pageTitle } from './components/usePageMeta';
+import { DEFAULT_DESCRIPTION, SITE_URL, pageTitle } from './hooks/usePageMeta';
 
 const root = join(import.meta.dirname, '..');
 const read = (file) => readFileSync(join(root, file), 'utf-8');

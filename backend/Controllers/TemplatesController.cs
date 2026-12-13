@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
-using System.Security.Claims;
 using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
@@ -34,7 +33,7 @@ namespace PCBForge.backend.Controllers
         [HttpPost("create")]
         public async Task<IActionResult> Create(CreateTemplateDto dto)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -55,7 +54,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -68,7 +67,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("latest")]
         public async Task<IActionResult> GetLatest([FromQuery] int count = 12)
         {
-            int? userId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+            int? userId = User.TryGetUserId(out var id) ? id : null;
             var list = await _getTemplateService.GetLatestPublicAsync(count, userId);
 
             return Ok(list);
@@ -77,7 +76,7 @@ namespace PCBForge.backend.Controllers
         [HttpPut("{id}/visibility")]
         public async Task<IActionResult> SetVisibility(int id, TemplateVisibilityDto dto)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -107,9 +106,9 @@ namespace PCBForge.backend.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]
         public async Task<IActionResult> UploadPreview(int id, IFormFile file)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try
@@ -136,7 +135,7 @@ namespace PCBForge.backend.Controllers
         [HttpPut("{id}/details")]
         public async Task<IActionResult> UpdateDetails(int id, EditTemplateDetailsDto dto)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -159,9 +158,9 @@ namespace PCBForge.backend.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try

@@ -1,4 +1,5 @@
 import { secureFetch } from './csrf';
+import { SESSION_EXPIRED, errorFromResponse } from './http';
 
 async function send(url, { method = 'GET', body } = {}) {
     const response = await secureFetch(url, {
@@ -13,24 +14,10 @@ async function send(url, { method = 'GET', body } = {}) {
     }
 
     if (response.status === 401) {
-        throw new Error('Session expired. Please log in again.');
+        throw new Error(SESSION_EXPIRED);
     }
 
-    const text = await response.text();
-    let message = text || 'Something went wrong. Please try again.';
-
-    try {
-        const obj = JSON.parse(text);
-        if (obj?.errors) message = Object.values(obj.errors)[0][0];
-        else if (obj?.message) message = obj.message;
-        else if (obj?.title) message = obj.title;
-    } catch {
-        // plain-text error message from the server, already in `message`
-    }
-
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+    throw await errorFromResponse(response, 'Something went wrong. Please try again.');
 }
 
 export const createTemplate = (dto) =>

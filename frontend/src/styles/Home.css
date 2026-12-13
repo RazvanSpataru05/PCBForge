@@ -102,13 +102,6 @@
     color: var(--c-ink);
 }
 
-.home__chip {
-    padding: 1px 6px;
-    border: 1px solid var(--c-line);
-    border-radius: var(--radius-tech);
-    font-size: 11.5px;
-    color: var(--ink-muted);
-}
 
 .home__board-status {
     display: inline-flex;

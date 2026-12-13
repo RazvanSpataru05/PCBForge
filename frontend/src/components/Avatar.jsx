@@ -1,5 +1,5 @@
 import { imageUrl } from '../services/imageService';
-import './Avatar.css';
+import '../styles/Avatar.css';
 
 export default function Avatar({ user, size = 22, className = '' }) {
     const src = imageUrl(user?.avatarPath);

@@ -87,7 +87,7 @@ namespace PCBForge.backend.Services
             return version.Id;
         }
 
-        public async Task UpdateAsync(int templateId, int versionId, UpdateTemplateDto dto, int userId)
+        public async Task UpdateAsync(int templateId, int versionId, BoardContentDto dto, int userId)
         {
             var template = await GetOwnedTemplateAsync(templateId, userId);
             await EnsureNotSoldAsync(templateId);

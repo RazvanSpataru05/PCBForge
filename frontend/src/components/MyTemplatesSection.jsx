@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { setTemplateVisibility, updateTemplateDetails } from '../services/templateService';
 import TemplateCard from './TemplateCard';
 import EditTemplateModal from './EditTemplateModal';
-import './MyTemplatesSection.css';
+import '../styles/MyTemplatesSection.css';
 
 export default function MyTemplatesSection({ templates, setTemplates, error }) {
     const [editingTemplate, setEditingTemplate] = useState(null);

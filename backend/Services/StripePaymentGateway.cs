@@ -103,7 +103,7 @@ namespace PCBForge.backend.Services
             }
         }
 
-        public bool IsSignatureValid(string payload, string? signatureHeader)
+        private bool IsSignatureValid(string payload, string? signatureHeader)
         {
             if (string.IsNullOrWhiteSpace(_settings.WebhookSecret)
                 || string.IsNullOrWhiteSpace(signatureHeader))

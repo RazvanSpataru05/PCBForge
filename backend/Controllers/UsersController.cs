@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Models.DTOs;
 using PCBForge.backend.Services;
-using System.Security.Claims;
 using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
@@ -27,9 +26,9 @@ namespace PCBForge.backend.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = ImageService.MaxRequestSize)]
         public async Task<IActionResult> UploadAvatar(IFormFile file, [FromForm] AvatarCropDto crop)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try
@@ -51,7 +50,7 @@ namespace PCBForge.backend.Controllers
         [HttpDelete("me/avatar")]
         public async Task<IActionResult> RemoveAvatar()
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }

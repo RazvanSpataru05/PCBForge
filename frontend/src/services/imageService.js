@@ -1,4 +1,5 @@
 import { secureFetch } from './csrf';
+import { SESSION_EXPIRED, errorFromResponse } from './http';
 
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg'];
@@ -23,20 +24,10 @@ async function sendForm(url, form, method = 'PUT') {
     if (response.ok) {
         return response.status === 204 ? null : response.json();
     }
-    if (response.status === 401) throw new Error('Session expired. Please log in again.');
+    if (response.status === 401) throw new Error(SESSION_EXPIRED);
     if (response.status === 413) throw new Error('The image must be at most 12 MB.');
 
-    const text = await response.text();
-    let message = text || 'Upload failed. Please try again.';
-    try {
-        const obj = JSON.parse(text);
-        if (obj?.errors) message = Object.values(obj.errors)[0][0];
-        else if (obj?.message) message = obj.message;
-        else if (obj?.title) message = obj.title;
-    } catch {
-        // plain-text error message from the server, already in `message`
-    }
-    throw new Error(message);
+    throw await errorFromResponse(response, 'Upload failed. Please try again.');
 }
 
 export function uploadTemplatePreview(templateId, blob) {

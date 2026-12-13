@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Services;
-using System.Security.Claims;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Controllers
 {
@@ -25,9 +25,9 @@ namespace PCBForge.backend.Controllers
         [HttpGet("templates")]
         public async Task<IActionResult> GetTemplates()
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int adminId))
+            if (!User.TryGetUserId(out int adminId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try
@@ -43,9 +43,9 @@ namespace PCBForge.backend.Controllers
         [HttpDelete("templates/{id}")]
         public async Task<IActionResult> DeleteTemplate(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int adminId))
+            if (!User.TryGetUserId(out int adminId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try
@@ -71,9 +71,9 @@ namespace PCBForge.backend.Controllers
         [HttpPut("templates/{id}/hide")]
         public async Task<IActionResult> HideTemplate(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int adminId))
+            if (!User.TryGetUserId(out int adminId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try
@@ -95,7 +95,7 @@ namespace PCBForge.backend.Controllers
         [HttpPut("templates/{id}/unhide")]
         public async Task<IActionResult> UnhideTemplate(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int adminId))
+            if (!User.TryGetUserId(out int adminId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }

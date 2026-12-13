@@ -4,7 +4,7 @@ import { register } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import AuthLayout from '../components/AuthLayout';
 import TurnstileWidget from '../components/TurnstileWidget';
-import usePageMeta from '../components/usePageMeta';
+import usePageMeta from '../hooks/usePageMeta';
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 

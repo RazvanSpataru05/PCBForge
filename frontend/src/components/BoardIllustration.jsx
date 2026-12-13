@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import './BoardIllustration.css';
+import '../styles/BoardIllustration.css';
 
 const HOLES = [[30, 30], [570, 30], [30, 370], [570, 370]];
 

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
 import { templateAction } from '../services/marketplace';
 import { versionLabel } from '../services/versionLabel';
-import './TemplateSlideshow.css';
+import '../styles/TemplateSlideshow.css';
 
 const ADVANCE_MS = 5000;
 const SWIPE_PX = 40;

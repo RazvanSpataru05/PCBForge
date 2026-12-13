@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CircuitBoard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import './Footer.css';
+import '../styles/Footer.css';
 
 const YEAR = new Date().getFullYear();
 

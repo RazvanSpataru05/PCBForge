@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import './Modal.css';
+import '../styles/Modal.css';
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 

@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Trash2, X } from 'lucide-react';
 import { parsePrice } from '../services/marketplace';
 import { deleteTemplate, deleteVersion, getVersions } from '../services/templateService';
-import './Modal.css';
-import './EditTemplateModal.css';
+import '../styles/Modal.css';
+import '../styles/EditTemplateModal.css';
 
 export default function EditTemplateModal({ template, onClose, onSave, onDeleted, onVersionsChanged, error, saving }) {
     const [name, setName] = useState(template.name);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import './Modal.css';
+import '../styles/Modal.css';
 
 export default function SaveVersionModal({
     currentVersionName,

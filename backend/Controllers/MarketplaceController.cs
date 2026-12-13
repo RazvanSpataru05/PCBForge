@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Services;
+using PCBForge.backend.Utils;
 using System.Security.Claims;
 
 namespace PCBForge.backend.Controllers
@@ -26,7 +27,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("templates/{id}")]
         public async Task<IActionResult> GetTemplate(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -44,7 +45,7 @@ namespace PCBForge.backend.Controllers
         [HttpPost("templates/{id}/checkout")]
         public async Task<IActionResult> StartCheckout(int id)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -75,7 +76,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("checkout/{sessionId}")]
         public async Task<IActionResult> GetCheckoutStatus(string sessionId)
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -97,7 +98,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("purchases")]
         public async Task<IActionResult> GetPurchases()
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }

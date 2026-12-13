@@ -3,7 +3,7 @@ import { Pencil } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
 import { formatPrice } from '../services/marketplace';
 import { versionLabel } from '../services/versionLabel';
-import './TemplateCard.css';
+import '../styles/TemplateCard.css';
 
 export default function TemplateCard({ template, onEdit }) {
     const { id, name, description, previewImagePath, createdAt, updatedAt, isPublic, versionCount, price } = template;

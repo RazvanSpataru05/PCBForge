@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ZoomIn, ZoomOut } from 'lucide-react';
-import './Modal.css';
-import './AvatarCropModal.css';
+import '../styles/Modal.css';
+import '../styles/AvatarCropModal.css';
 
 const STAGE = 280;
 const MAX_ZOOM = 4;

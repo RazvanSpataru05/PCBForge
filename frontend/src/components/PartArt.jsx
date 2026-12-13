@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { paintPart } from '../editor/partArt';
-import { useFontReady } from '../editor/useFontReady';
+import { useFontReady } from '../hooks/useFontReady';
 
 const DIMMED_OPACITY = 0.35;
 const LABEL_FONT_PX = 96;

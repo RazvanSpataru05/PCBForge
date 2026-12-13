@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import './Modal.css';
+import '../styles/Modal.css';
 
 export default function SaveTemplateModal({ open, onClose, onSubmit, error, saving }) {
     const [name, setName] = useState('');

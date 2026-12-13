@@ -43,8 +43,8 @@ import LayerReduceModal from '../components/LayerReduceModal';
 import BomReceipt from '../components/BomReceipt';
 import ToolRail from './ToolRail';
 import { Check, Eye, ReceiptEuro, TriangleAlert } from 'lucide-react';
-import './EditorPage.css';
-import usePageMeta from '../components/usePageMeta';
+import '../styles/EditorPage.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 const NUDGE_KEYS = {
     ArrowLeft: [-1, 0],

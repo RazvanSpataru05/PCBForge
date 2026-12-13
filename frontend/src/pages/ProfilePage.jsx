@@ -6,10 +6,10 @@ import Avatar from '../components/Avatar';
 import AvatarCropModal from '../components/AvatarCropModal';
 import MyTemplatesSection from '../components/MyTemplatesSection';
 import PurchasedSection from '../components/PurchasedSection';
-import useMyTemplates from '../components/useMyTemplates';
+import useMyTemplates from '../hooks/useMyTemplates';
 import { IMAGE_ACCEPT, uploadAvatar, validateImageFile } from '../services/imageService';
-import './ProfilePage.css';
-import usePageMeta from '../components/usePageMeta';
+import '../styles/ProfilePage.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 export default function ProfilePage() {
     usePageMeta({ title: 'Profile' });

@@ -3,8 +3,8 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getCheckoutStatus } from '../services/templateService';
-import './MarketplacePage.css';
-import usePageMeta from '../components/usePageMeta';
+import '../styles/MarketplacePage.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 const POLL_MS = 2000;
 const MAX_TRIES = 15;

@@ -4,9 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import BoardIllustration from '../components/BoardIllustration';
 import LatestTemplates from '../components/LatestTemplates';
 import TemplateSlideshow from '../components/TemplateSlideshow';
-import useLatestTemplates from '../components/useLatestTemplates';
-import './Home.css';
-import usePageMeta from '../components/usePageMeta';
+import useLatestTemplates from '../hooks/useLatestTemplates';
+import '../styles/Home.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 const LATEST_COUNT = 24;
 const SLIDESHOW_COUNT = 5;

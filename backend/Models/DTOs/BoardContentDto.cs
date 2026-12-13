@@ -2,7 +2,7 @@
 
 namespace PCBForge.backend.Models.DTOs
 {
-    public record UpdateTemplateDto : IBoardContent
+    public record BoardContentDto : IBoardContent
     {
         [Required]
         public BoardSizeDto Board { get; init; } = null!;

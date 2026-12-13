@@ -1,5 +1,5 @@
-export const MIN_PAID_PRICE = 0.5;
-export const MAX_PRICE = 20;
+const MIN_PAID_PRICE = 0.5;
+const MAX_PRICE = 20;
 
 const euro = new Intl.NumberFormat('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

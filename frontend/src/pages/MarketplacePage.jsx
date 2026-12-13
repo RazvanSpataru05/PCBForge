@@ -7,8 +7,8 @@ import { formatPrice } from '../services/marketplace';
 import { loadStripe } from '../services/stripe';
 import { getMarketplaceTemplate, startCheckout } from '../services/templateService';
 import { versionLabel } from '../services/versionLabel';
-import './MarketplacePage.css';
-import usePageMeta from '../components/usePageMeta';
+import '../styles/MarketplacePage.css';
+import usePageMeta from '../hooks/usePageMeta';
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
 

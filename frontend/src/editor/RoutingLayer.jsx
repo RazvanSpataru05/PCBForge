@@ -9,7 +9,7 @@ import {
     viaType,
 } from './layers';
 import { textOutline } from './routingGeometry';
-import { useFontReady } from './useFontReady';
+import { useFontReady } from '../hooks/useFontReady';
 import { layerColor, layerZ, traceGeometry } from './routingStyle';
 
 const CONFLICT_COLOR = '#ff4d4d';

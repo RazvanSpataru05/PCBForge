@@ -3,7 +3,7 @@ import { CircuitBoard } from 'lucide-react';
 import { imageUrl } from '../services/imageService';
 import { templateAction } from '../services/marketplace';
 import { versionLabel } from '../services/versionLabel';
-import './LatestTemplates.css';
+import '../styles/LatestTemplates.css';
 
 function LatestCard({ template, loggedIn }) {
     const { name, description, previewImagePath, authorName, createdAt, versionCount } = template;

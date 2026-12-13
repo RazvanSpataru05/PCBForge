@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom';
 import '@fontsource/chakra-petch/latin-700.css';
 import BoardStack3D from './BoardStack3D';
 import FeatureTicker from './FeatureTicker';
-import './AuthLayout.css';
+import '../styles/AuthLayout.css';
 
 export default function AuthLayout({ title, subtitle, switchText, children }) {
     return (

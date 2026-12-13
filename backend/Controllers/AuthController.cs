@@ -133,9 +133,9 @@ namespace PCBForge.backend.Controllers
         [Authorize]
         public async Task<IActionResult> Me()
         {
-            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
-                return Unauthorized("User ID claims is missing or is invalid.");
+                return Unauthorized("User ID claim is missing or is invalid.");
             }
 
             try

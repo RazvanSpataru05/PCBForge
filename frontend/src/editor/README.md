@@ -17,7 +17,7 @@ Fișiere implicate:
 | `partArt.js` | Desenul realist al fiecărei piese, văzută de sus, într-un `<canvas>` 2D |
 | `../components/PartArt.jsx` | Pune desenul ca textură pe placă; eticheta designatorului (`SilkLabel`) |
 | `designators.js` | Numerotarea automată a pieselor (R1, C1, U1…) |
-| `useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
+| `../hooks/useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
 | `bom.js` | Calculul BOM-ului: piese grupate, cantități, designatori, totaluri |
 | `../components/BomReceipt.jsx` | Panoul „Bill of materials”, desenat ca un bon |
 | `layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
