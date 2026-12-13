@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using PCBForge.backend.Exceptions;
 using PCBForge.backend.Services;
 using PCBForge.backend.Utils;
-using System.Security.Claims;
 
 namespace PCBForge.backend.Controllers
 {
@@ -45,7 +44,7 @@ namespace PCBForge.backend.Controllers
         [HttpPost("templates/{id}/checkout")]
         public async Task<IActionResult> StartCheckout(int id)
         {
-            if (User.TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -76,7 +75,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("checkout/{sessionId}")]
         public async Task<IActionResult> GetCheckoutStatus(string sessionId)
         {
-            if (User.TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
@@ -98,7 +97,7 @@ namespace PCBForge.backend.Controllers
         [HttpGet("purchases")]
         public async Task<IActionResult> GetPurchases()
         {
-            if (User.TryGetUserId(out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized("User ID claim is missing or is invalid.");
             }
