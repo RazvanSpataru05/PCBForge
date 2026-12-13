@@ -187,6 +187,60 @@
     border-color: var(--c-signal);
 }
 
+.password-rules {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.password-rules__item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink-faint);
+    transition: color var(--ease);
+}
+
+.password-rules__item.is-met {
+    color: var(--c-ink);
+}
+
+.password-rules__mark {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    stroke: none;
+}
+
+.password-rules__item.is-met .password-rules__mark {
+    fill: none;
+    stroke: var(--c-signal);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.auth-form .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+    .password-rules {
+        grid-template-columns: 1fr;
+    }
+}
+
 .auth-form__error {
     margin: 0;
     padding: 10px 12px;

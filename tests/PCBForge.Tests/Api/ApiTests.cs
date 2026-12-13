@@ -65,6 +65,16 @@ public class AuthApiTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Weak_password_error_names_the_missing_rules()
+    {
+        var response = await _factory.NewClient().PostAsJsonAsync("/api/auth/register",
+            new RegisterDto("Test", "User", $"{Guid.NewGuid():N}@test.local", "nosymbols123") { CaptchaToken = FakeCaptchaService.ValidToken });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Password needs an uppercase letter and a symbol.", await response.Content.ReadAsStringAsync());
+    }
+
     [Theory]
     [InlineData("not-an-email")]
     [InlineData("missing@tld")]

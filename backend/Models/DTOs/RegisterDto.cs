@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using PCBForge.backend.Utils;
 
 namespace PCBForge.backend.Models.DTOs
 {
@@ -12,9 +13,7 @@ namespace PCBForge.backend.Models.DTOs
             ErrorMessage = "Invalid email.")]
         string Email,
 
-        [Required]
-        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,128}$",
-            ErrorMessage = "Password must be at least 8 characters long.")]
+        [Required, StrongPassword]
         string Password
     )
     {

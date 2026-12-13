@@ -8,6 +8,14 @@ import usePageMeta from '../hooks/usePageMeta';
 
 const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
+const PASSWORD_RULES = [
+    { label: 'At least 8 characters', test: (p) => p.length >= 8 },
+    { label: 'An uppercase letter', test: (p) => /[A-Z]/.test(p) },
+    { label: 'A lowercase letter', test: (p) => /[a-z]/.test(p) },
+    { label: 'A digit', test: (p) => /[0-9]/.test(p) },
+    { label: 'A symbol', test: (p) => /[^A-Za-z0-9]/.test(p) },
+];
+
 function RegisterPage() {
     usePageMeta({ title: 'Create an account', description: 'Create a free PCB Forge account to design circuit boards in your browser, keep every version and sell finished boards as templates.', path: '/register', indexable: true });
     const [firstName, setFirstName] = useState('');
@@ -26,6 +34,17 @@ function RegisterPage() {
     async function handleSubmit(e) {
         e.preventDefault();
         setError([]);
+
+        const missing = PASSWORD_RULES.filter((rule) => !rule.test(password));
+        if (missing.length > 0) {
+            setError(['Password needs: ' + missing.map((rule) => rule.label.toLowerCase()).join(', ') + '.']);
+            return;
+        }
+
+        if (password.length > 128) {
+            setError(['Password must be at most 128 characters long.']);
+            return;
+        }
 
         if (password !== confirmPassword) {
             setError(['Passwords do not match.']);
@@ -110,9 +129,26 @@ function RegisterPage() {
                         id="password"
                         type="password"
                         autoComplete="new-password"
+                        aria-describedby="password-rules"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                     />
+                    <ul id="password-rules" className="password-rules">
+                        {PASSWORD_RULES.map((rule) => {
+                            const met = rule.test(password);
+                            return (
+                                <li key={rule.label} className={met ? 'password-rules__item is-met' : 'password-rules__item'}>
+                                    <svg className="password-rules__mark" viewBox="0 0 12 12" aria-hidden="true">
+                                        {met
+                                            ? <path d="M2.5 6.2 5 8.6 9.5 3.6" />
+                                            : <circle cx="6" cy="6" r="1.6" />}
+                                    </svg>
+                                    {rule.label}
+                                    <span className="visually-hidden">{met ? ' (done)' : ' (missing)'}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
 
                 <div className="auth-field">
