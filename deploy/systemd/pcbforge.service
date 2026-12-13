@@ -1,0 +1,25 @@
+[Unit]
+Description=PCB Forge API
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=pcbforge
+Group=pcbforge
+WorkingDirectory=/opt/pcbforge/app
+ExecStart=/usr/bin/dotnet /opt/pcbforge/app/PCBForge.dll
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=pcbforge
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
+Environment=DOTNET_NOLOGO=1
+EnvironmentFile=/etc/pcbforge/pcbforge.env
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
