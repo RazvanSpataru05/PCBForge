@@ -21,7 +21,7 @@
         };
         public RateLimitRule Global { get; set; } = new()
         { 
-            PermitLimit = 300,
+            PermitLimit = 100,
             WindowSeconds = 60
         };
     }
