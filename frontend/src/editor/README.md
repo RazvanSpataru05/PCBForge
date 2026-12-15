@@ -6,31 +6,31 @@ Fișiere implicate:
 
 | Fișier | Rol |
 |---|---|
-| `placementGeometry.js` | Toată matematica: contur, coliziuni, limitele plăcii |
-| `BoardCanvas.jsx` | Scena 3D: verifică „fantoma” înainte de plasare și decide ce se colorează cu roșu |
+| `logic/placementGeometry.js` | Toată matematica: contur, coliziuni, limitele plăcii |
+| `canvas/BoardCanvas.jsx` | Scena 3D: verifică „fantoma” înainte de plasare și decide ce se colorează cu roșu |
 | `EditorPage.jsx` | Calculează problemele pentru toată placa și blochează salvarea când există |
-| `../components/GhostLayer.jsx` | Componenta care urmărește mouse-ul (albă = OK, roșie = interzis) |
-| `../components/PlacedLayer.jsx` | Componentele deja plasate, cu evidențiere roșie sau verde (selecție) |
-| `BoardScene.jsx` | Placa (formă, mască, contur), grila, axele și liniile de cotă |
-| `Rulers.jsx` | Riglele de sus și din stânga, indicatorul cursorului și etichetele cotelor |
-| `boardModel.js` | Limitele dimensiunii plăcii (10–500 mm, pas 0.5) și presetările |
-| `partArt.js` | Desenul realist al fiecărei piese, văzută de sus, într-un `<canvas>` 2D |
-| `../components/PartArt.jsx` | Pune desenul ca textură pe placă; eticheta designatorului (`SilkLabel`) |
-| `designators.js` | Numerotarea automată a pieselor (R1, C1, U1…) |
-| `../hooks/useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
-| `bom.js` | Calculul BOM-ului: piese grupate, cantități, designatori, totaluri |
-| `../components/BomReceipt.jsx` | Panoul „Bill of materials”, desenat ca un bon |
-| `layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
-| `routingGeometry.js` | Pad-urile pe placă, rutarea la 45°, rețelele (net-uri), distanțele și verificarea regulilor |
-| `routingStyle.js` | Culoarea și înălțimea (z) fiecărui strat, geometria unui traseu |
-| `RoutingLayer.jsx` | Desenează traseele, via-urile și textele; selecție și tragere |
-| `RoutingTool.jsx` | Uneltele Traces, Vias și Text: previzualizare, click-uri, taste |
-| `../components/RoutingInspector.jsx` | Setările uneltelor și proprietățile elementului selectat |
-| `../components/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
-| `../components/LayerReduceModal.jsx` | Confirmarea la trecerea de la 4 la 2 straturi |
-| `PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
-| `../components/EditTemplateModal.jsx` | Fereastra de editare din Profile: detalii, vizibilitate, ștergere versiuni și șablon |
-| `../services/footprints.js` | Geometria fiecărui footprint (corp și pad-uri, în mm), după numele din baza de date |
+| `canvas/GhostLayer.jsx` | Componenta care urmărește mouse-ul (albă = OK, roșie = interzis) |
+| `canvas/PlacedLayer.jsx` | Componentele deja plasate, cu evidențiere roșie sau verde (selecție) |
+| `canvas/BoardScene.jsx` | Placa (formă, mască, contur), grila, axele și liniile de cotă |
+| `canvas/Rulers.jsx` | Riglele de sus și din stânga, indicatorul cursorului și etichetele cotelor |
+| `logic/boardModel.js` | Limitele dimensiunii plăcii (10–500 mm, pas 0.5) și presetările |
+| `logic/partArt.js` | Desenul realist al fiecărei piese, văzută de sus, într-un `<canvas>` 2D |
+| `canvas/PartArt.jsx` | Pune desenul ca textură pe placă; eticheta designatorului (`SilkLabel`) |
+| `logic/designators.js` | Numerotarea automată a pieselor (R1, C1, U1…) |
+| `../shared/useFontReady.js` | Așteaptă fontul JetBrains Mono înainte de a desena text pe canvas |
+| `logic/bom.js` | Calculul BOM-ului: piese grupate, cantități, designatori, totaluri |
+| `panels/BomReceipt.jsx` | Panoul „Bill of materials”, desenat ca un bon |
+| `logic/layers.js` | Straturile (Top, Inner 1, Inner 2, Bottom, silkscreen), culorile, grosimile, tipurile de via |
+| `logic/routingGeometry.js` | Pad-urile pe placă, rutarea la 45°, rețelele (net-uri), distanțele și verificarea regulilor |
+| `logic/routingStyle.js` | Culoarea și înălțimea (z) fiecărui strat, geometria unui traseu |
+| `canvas/RoutingLayer.jsx` | Desenează traseele, via-urile și textele; selecție și tragere |
+| `canvas/RoutingTool.jsx` | Uneltele Traces, Vias și Text: previzualizare, click-uri, taste |
+| `panels/RoutingInspector.jsx` | Setările uneltelor și proprietățile elementului selectat |
+| `panels/LayersPanel.jsx` | Lista de straturi: strat activ și vizibilitate |
+| `modals/LayerReduceModal.jsx` | Confirmarea la trecerea de la 4 la 2 straturi |
+| `canvas/PreviewCapture.jsx` | Captura plăcii pentru imaginea de previzualizare a șablonului |
+| `../profile/EditTemplateModal.jsx` | Fereastra de editare din Profile: detalii, vizibilitate, ștergere versiuni și șablon |
+| `logic/footprints.js` | Geometria fiecărui footprint (corp și pad-uri, în mm), după numele din baza de date |
 | `backend/Data/Scripts/AddDevBoardsAndFixFootprints.sql` | Plăcile de dezvoltare, modulele și corecturile de footprint din catalog |
 
 ---

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import BoardCanvas from './BoardCanvas';
-import { createEmptyBoard } from './boardModel';
+import BoardCanvas from './canvas/BoardCanvas';
+import { createEmptyBoard } from './logic/boardModel';
 import {
     GRID_STEP,
     ROTATION_STEP,
@@ -10,8 +10,8 @@ import {
     clampRotation,
     findPlacementProblems,
     outlineOf,
-} from './placementGeometry';
-import { buildPadMap, detachAnchors, findInnerLayerItems, findRoutingProblems, resolveTraces } from './routingGeometry';
+} from './logic/placementGeometry';
+import { buildPadMap, detachAnchors, findInnerLayerItems, findRoutingProblems, resolveTraces } from './logic/routingGeometry';
 import {
     DEFAULT_LAYER_COUNT,
     DEFAULT_TEXT_SIZE,
@@ -21,8 +21,8 @@ import {
     VIA_SIZES,
     copperLayers,
     isInnerLayer,
-} from './layers';
-import { getFootprint } from '../services/footprints';
+} from './logic/layers';
+import { getFootprint } from './logic/footprints';
 import {
     createTemplate,
     getVersions,
@@ -33,18 +33,18 @@ import {
 } from '../services/templateService';
 import { getAllComponents } from '../services/componentService';
 import { uploadTemplatePreview } from '../services/imageService';
-import ComponentLibrary from '../components/ComponentLibrary';
-import SaveTemplateModal from '../components/SaveTemplateModal';
-import SaveVersionModal from '../components/SaveVersionModal';
-import PropertiesPanel from '../components/PropertiesPanel';
-import VersionsPanel from '../components/VersionsPanel';
-import LayersPanel from '../components/LayersPanel';
-import LayerReduceModal from '../components/LayerReduceModal';
-import BomReceipt from '../components/BomReceipt';
-import ToolRail from './ToolRail';
+import ComponentLibrary from './panels/ComponentLibrary';
+import SaveTemplateModal from './modals/SaveTemplateModal';
+import SaveVersionModal from './modals/SaveVersionModal';
+import PropertiesPanel from './panels/PropertiesPanel';
+import VersionsPanel from './panels/VersionsPanel';
+import LayersPanel from './panels/LayersPanel';
+import LayerReduceModal from './modals/LayerReduceModal';
+import BomReceipt from './panels/BomReceipt';
+import ToolRail from './panels/ToolRail';
 import { Check, Eye, ReceiptEuro, TriangleAlert } from 'lucide-react';
-import '../styles/EditorPage.css';
-import usePageMeta from '../hooks/usePageMeta';
+import './EditorPage.css';
+import usePageMeta from '../shared/usePageMeta';
 
 const NUDGE_KEYS = {
     ArrowLeft: [-1, 0],

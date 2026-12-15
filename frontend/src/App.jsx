@@ -1,14 +1,14 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from './context/AuthContext';
-import Home from './pages/Home';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import ProfilePage from './pages/ProfilePage';
-import AdminPage from './pages/AdminPage';
-import MarketplacePage from './pages/MarketplacePage';
-import CheckoutCompletePage from './pages/CheckoutCompletePage';
+import { AuthProvider } from './auth/AuthContext';
+import Home from './home/Home';
+import LoginPage from './auth/LoginPage';
+import RegisterPage from './auth/RegisterPage';
+import ProfilePage from './profile/ProfilePage';
+import AdminPage from './admin/AdminPage';
+import MarketplacePage from './marketplace/MarketplacePage';
+import CheckoutCompletePage from './marketplace/CheckoutCompletePage';
 
-import Layout from './components/Layout';
+import Layout from './layout/Layout';
 
 import EditorPage from './editor/EditorPage';
 
