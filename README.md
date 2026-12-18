@@ -105,4 +105,4 @@ cd frontend && npm test
 
 ## Project Background
 
-This application was developed by [Spătaru Răzvan-Gabriel](https://github.com/RazvanSpataru05) as the final project for **Web Application Development (DAW)**, a 3rd year, 1st semester course at **Transilvania University of Brașov (UNITBV)**.
+This application was developed by [Spătaru Răzvan-Gabriel](https://github.com/RazvanSpataru05) as the final project for **Web Application Development (WAD)**, a 3rd year, 1st semester course at **Transilvania University of Brașov (UNITBV)**.
