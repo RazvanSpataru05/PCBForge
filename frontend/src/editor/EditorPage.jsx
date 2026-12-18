@@ -458,7 +458,8 @@ function EditorPage() {
         vias,
         texts,
     });
-
+    
+    // saves the preview of a template 
     const refreshPreview = async (id, action = 'Saved') => {
         try {
             const blob = await captureRef.current?.();

@@ -1,6 +1,6 @@
 -- Adds development boards and modules to the component library,
 -- and points existing components at the footprint that matches their package.
--- Footprint names must exist in frontend/src/services/footprints.js.
+-- Footprint names must exist in frontend/src/editor/logic/footprints.js.
 -- Safe to run more than once.
 
 BEGIN;

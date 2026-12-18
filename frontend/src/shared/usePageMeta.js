@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const SITE_NAME = 'PCB Forge';
-export const SITE_URL = 'https://pcbforge.duckdns.org';
+export const SITE_URL = 'http://localhost:5173';
 export const DEFAULT_DESCRIPTION =
     'Design circuit boards in your browser: place parts, route traces on 2 or 4 layers, keep every version and sell finished boards as templates.';
 

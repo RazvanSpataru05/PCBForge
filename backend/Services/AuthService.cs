@@ -26,7 +26,10 @@ namespace PCBForge.backend.Services
             var email = dto.Email.Trim().ToLowerInvariant();
 
             if (await _userRepository.GetByEmailAsync(email) != null)
+            {
                 throw new EmailAlreadyExistsException("Email already exists.");
+
+            }
 
             var role = await _roleRepository.GetByNameAsync("user")
                     ?? throw new InvalidOperationException("Default role 'user' is missing from the database.");

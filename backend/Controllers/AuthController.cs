@@ -38,7 +38,7 @@ namespace PCBForge.backend.Controllers
 
         [HttpGet("csrf")]
         public IActionResult Csrf()
-        {
+        {   
             var tokens = _antiforgery.GetAndStoreTokens(HttpContext);
             return Ok(new { token = tokens.RequestToken });
         }

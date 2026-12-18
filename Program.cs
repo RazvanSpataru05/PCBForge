@@ -49,6 +49,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddSingleton<IImageService, ImageService>();
 
+// repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IComponentRepository, ComponentRepository>();
@@ -56,6 +57,7 @@ builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 builder.Services.AddScoped<ITemplateVersionRepository, TemplateVersionRepository>();
 builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();
 
+// services
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<ICreateTemplateService, CreateTemplateService>();
 builder.Services.AddScoped<IUpdateTemplateService, UpdateTemplateService>();
@@ -108,6 +110,7 @@ builder.Services.AddHttpClient<IPaymentGateway, StripePaymentGateway>(client =>
 builder.Services.AddHttpClient<ICaptchaService, TurnstileCaptchaService>(client =>
     client.Timeout = TimeSpan.FromSeconds(10));
 
+// csrf protection
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-XSRF-TOKEN";
@@ -123,9 +126,11 @@ builder.Services.AddControllers(options =>
 var app = builder.Build();
 app.UseForwardedHeaders();
 
+// app serilog
 app.UseSerilogRequestLogging(options =>
 {
     options.Logger = app.Services.GetRequiredService<Serilog.ILogger>();
+
     options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} by user {UserId} from " +
     "{ClientIp} responded {StatusCode} in {Elapsed:0} ms";
     options.EnrichDiagnosticContext = (diagnostic, http) =>

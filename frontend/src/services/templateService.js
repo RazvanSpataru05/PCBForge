@@ -67,6 +67,7 @@ export const adminUnhideTemplate = (id) =>
 export const getMarketplaceTemplate = (id) =>
     send(`/api/marketplace/templates/${id}`);
 
+// when user presses "purchase"
 export const startCheckout = (id) =>
     send(`/api/marketplace/templates/${id}/checkout`, { method: 'POST' });
 

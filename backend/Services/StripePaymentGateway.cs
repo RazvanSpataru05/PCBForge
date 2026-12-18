@@ -146,6 +146,7 @@ namespace PCBForge.backend.Services
             var signedPayload = Encoding.UTF8.GetBytes($"{timestamp.Value}.{payload}");
             var expected = Encoding.ASCII.GetBytes(Convert.ToHexStringLower(HMACSHA256.HashData(key, signedPayload)));
 
+            // accepts only messages newer than 5 mins
             return signatures.Any(s => CryptographicOperations.FixedTimeEquals(expected, Encoding.ASCII.GetBytes(s)));
         }
 

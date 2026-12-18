@@ -7,4 +7,4 @@ Disallow: /admin
 Disallow: /marketplace/
 Disallow: /checkout/
 
-Sitemap: https://pcbforge.duckdns.org/sitemap.xml
+Sitemap: http://localhost:5173/sitemap.xml

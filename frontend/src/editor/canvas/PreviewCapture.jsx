@@ -44,6 +44,7 @@ function renderBoardPreview(gl, scene, width, height) {
     canvas.height = pxH;
     canvas.getContext('2d').putImageData(new ImageData(flipRows(pixels, pxW, pxH), pxW, pxH), 0, 0);
 
+    // transforms the preview into a png
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not capture the board.'))), 'image/png');
     });

@@ -32,6 +32,7 @@ namespace PCBForge.backend.Services
         
         public async Task<string> SaveTemplatePreviewAsync(IFormFile file, CancellationToken ct = default)
         {
+            // applies blur to preview image 
             using var source = await LoadValidateAsync(file, ct);
             using var surface = SKSurface.Create(new SKImageInfo(source.Width, source.Height));
             using var blur = new SKPaint
@@ -50,6 +51,7 @@ namespace PCBForge.backend.Services
 
         public async Task<string> SaveAvatarAsync(IFormFile file, AvatarCropDto crop, CancellationToken ct = default)
         {
+            // saves avatar and crops if it's the case 
             using var source = await LoadValidateAsync(file, ct);
             using var surface = SKSurface.Create(new SKImageInfo(AvatarSize, AvatarSize));
             using var sourceImage = SKImage.FromBitmap(source);
@@ -83,6 +85,7 @@ namespace PCBForge.backend.Services
 
         private async Task<SKBitmap> LoadValidateAsync(IFormFile file, CancellationToken ct)
         {
+            // validates upload limit
             if (file.Length == 0)
             {
                 throw new InvalidImageException("The file is empty.");

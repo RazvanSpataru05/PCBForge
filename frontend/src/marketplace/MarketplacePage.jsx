@@ -28,10 +28,10 @@ function EmbeddedCheckout({ templateId }) {
         let checkout = null;
 
         const run = checkoutQueue
-            .then(() => loadStripe(PUBLISHABLE_KEY))
+            .then(() => loadStripe(PUBLISHABLE_KEY))    // loads Stripe card as iframe
             .then(async (stripe) => {
                 if (cancelled) return;
-                checkout = await stripe.createEmbeddedCheckoutPage({
+                checkout = await stripe.createEmbeddedCheckoutPage({    // sends client secret to stripe
                     fetchClientSecret: () => startCheckout(templateId).then((r) => r.clientSecret),
                 });
                 if (cancelled) {

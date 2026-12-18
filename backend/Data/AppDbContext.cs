@@ -44,54 +44,54 @@ namespace PCBForge.backend.Data
                         .HasDefaultValueSql("now()");
 
             modelBuilder.Entity<Template>()
-                .HasIndex(t => new { t.OwnerId, t.Name })
-                .IsUnique();
+                        .HasIndex(t => new { t.OwnerId, t.Name })
+                        .IsUnique();
 
             modelBuilder.Entity<TemplateVersion>()
                         .Property(v => v.BoardData)
                         .HasColumnType("jsonb");
 
             modelBuilder.Entity<TemplateVersion>()
-                .Property(v => v.CreatedAt)
-                .HasDefaultValueSql("now()");
+                        .Property(v => v.CreatedAt)
+                        .HasDefaultValueSql("now()");
 
             modelBuilder.Entity<TemplateVersion>()
-                .HasIndex(v => new { v.TemplateId, v.VersionNumber })
-                .IsUnique();
+                        .HasIndex(v => new { v.TemplateId, v.VersionNumber })
+                        .IsUnique();
 
             modelBuilder.Entity<TemplateVersion>()
-                .HasIndex(v => new { v.TemplateId, v.Name })
-                .IsUnique();
+                        .HasIndex(v => new { v.TemplateId, v.Name })
+                        .IsUnique();
 
             modelBuilder.Entity<ComponentPrice>()
-                .HasIndex(cp => new { cp.ComponentId, cp.ValidFrom })
-                .IsUnique();
+                        .HasIndex(cp => new { cp.ComponentId, cp.ValidFrom })
+                        .IsUnique();
 
             modelBuilder.Entity<User>()
-                .HasIndex(u => new { u.Email })
-                .IsUnique();
+                        .HasIndex(u => new { u.Email })
+                        .IsUnique();
 
             modelBuilder.Entity<ComponentType>()
-                .HasIndex(ct => new { ct.Name })
-                .IsUnique();
+                        .HasIndex(ct => new { ct.Name })
+                        .IsUnique();
 
             modelBuilder.Entity<Purchase>()
-                .HasIndex(p => new { p.PaymentReference })
-                .IsUnique();
+                        .HasIndex(p => new { p.PaymentReference })
+                        .IsUnique();
 
             modelBuilder.Entity<Role>()
-                .HasIndex(r => new { r.Name })
-                .IsUnique();
+                        .HasIndex(r => new { r.Name })
+                        .IsUnique();
 
             modelBuilder.Entity<ComponentPrice>()
-                .ToTable(t => t.HasCheckConstraint("ck_component_prices_price", "price >= 0"));
+                        .ToTable(t => t.HasCheckConstraint("ck_component_prices_price", "price >= 0"));
 
             modelBuilder.Entity<TemplatePrice>()
-                .ToTable(t => t.HasCheckConstraint("ck_template_prices_price", "price >= 0"));
+                        .ToTable(t => t.HasCheckConstraint("ck_template_prices_price", "price >= 0"));
 
             modelBuilder.Entity<Purchase>()
-                .ToTable(t => t.HasCheckConstraint("ck_purchases_status",
-                    "status IN ('pending', 'succeeded', 'failed')"));
+                        .ToTable(t => t.HasCheckConstraint("ck_purchases_status",
+                        "status IN ('pending', 'succeeded', 'failed')"));
 
             foreach (var foreignKey in modelBuilder.Model.
                 GetEntityTypes()

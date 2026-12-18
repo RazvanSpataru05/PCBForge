@@ -13,7 +13,9 @@ namespace PCBForge.backend.Utils
 
     public static class RateLimitingExtensions
     {
-        public static IServiceCollection AddAppRateLimiting(this IServiceCollection services, IConfiguration configuration)
+        public static IServiceCollection AddAppRateLimiting(
+            this IServiceCollection services,
+            IConfiguration configuration)
         {
             services.Configure<RateLimitSettings>(configuration.GetSection(RateLimitSettings.SectionName));
 
